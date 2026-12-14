@@ -4,7 +4,8 @@
   <a href="#安装到-dsh"><strong>安装到 DSH</strong></a> ·
   <a href="#试读一篇论文">试读</a> ·
   <a href="docs/guide.md">使用指南</a> ·
-  <a href="docs/privacy.md">隐私与模型</a>
+  <a href="docs/privacy.md">隐私与模型</a> ·
+  <a href="#交流与反馈">交流与反馈</a>
 </p>
 
 **ReadPetal 把论文 PDF 重新排成适合手机阅读的单栏 PDF。** 读完左栏不用再把页面拖回顶部。遇到一个看不清的下标，可以点开公式放大，或从页脚跳回原文，连同上下文一起核对。
@@ -61,6 +62,18 @@ github:zengyi1001/ReadPetal
 - 每份文件最多 25 MiB、150 页。带可选中文字的 PDF 效果通常更好。扫描件、密集数学推导和复杂表格请保留原页对照。
 - 当前入口是 DSH 桌面插件，暂不支持微信会话收发。手机阅读使用导出的 PDF。
 - 生成失败、导读不完整或找不到上次的文件？查看[使用指南](docs/guide.md)和[常见问题](docs/faq.md)。
+
+## 交流与反馈
+
+你平时怎么在手机上读论文？有哪些地方读起来还不顺手？欢迎加我的个人微信聊聊，添加时请备注 **ReadPetal**。
+
+<p align="center">
+  <img src="docs/wechat.png" width="196" height="196" alt="用微信扫一扫，添加 ReadPetal 作者为好友">
+  <br>
+  <sub>在手机上可先保存二维码，再用微信「扫一扫」从相册选择。</sub>
+</p>
+
+遇到排版问题，欢迎[提交 Issue](https://github.com/zengyi1001/ReadPetal/issues/new)，注明原文和阅读版的页码。请勿上传私人论文。想一起改进 ReadPetal？参阅[贡献指南](CONTRIBUTING.md)，欢迎提交 [Pull Request](https://github.com/zengyi1001/ReadPetal/pulls)。
 
 ## 开源许可
 
