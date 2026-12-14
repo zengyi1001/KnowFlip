@@ -65,12 +65,10 @@ github:zengyi1001/ReadPetal
 
 ## 交流与反馈
 
-你平时怎么在手机上读论文？有哪些地方读起来还不顺手？欢迎加我的个人微信聊聊，添加时请备注 **ReadPetal**。
+如果你对 ReadPetal 有任何想法或建议，欢迎用微信扫码联系我。
 
 <p align="center">
-  <img src="docs/wechat.png" width="196" height="196" alt="用微信扫一扫，添加 ReadPetal 作者为好友">
-  <br>
-  <sub>在手机上可先保存二维码，再用微信「扫一扫」从相册选择。</sub>
+  <img src="docs/wechat.jpg" width="288" alt="ReadPetal 作者的个人微信名片，扫码添加好友">
 </p>
 
 遇到排版问题，欢迎[提交 Issue](https://github.com/zengyi1001/ReadPetal/issues/new)，注明原文和阅读版的页码。请勿上传私人论文。想一起改进 ReadPetal？参阅[贡献指南](CONTRIBUTING.md)，欢迎提交 [Pull Request](https://github.com/zengyi1001/ReadPetal/pulls)。
