@@ -311,6 +311,7 @@
 {% endif %}
     <p><strong>链接导入</strong>提交 arXiv 链接时，ReadPetal 会用论文编号向 arXiv 请求 PDF，不会发送本机文件或学习设置。</p>
     <p><strong>我的项目</strong>最近的生成结果暂存在当前页面，刷新或关闭后会清除。点击「保存项目」会在当前工作台的本机存储中保留原论文、各版 PDF、排版选项及学习内容（含使用过的释义）。项目不保存模型授权和自定义词表文件。可在「我的项目」中删除。清理应用数据也会移除本地项目，请单独下载重要文件。</p>
+    <p><strong>开源许可</strong>ReadPetal 0.3.0 · <a href="https://github.com/zengyi1001/ReadPetal/blob/v0.3.0/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0-only</a> · <a href="https://github.com/zengyi1001/ReadPetal/tree/v0.3.0" target="_blank" rel="noopener noreferrer">获取本版源码</a>。本软件按现状提供，不附带担保。</p>
     <p><strong>临时保存</strong>预览结果在内存中保留 {{ preview_minutes }} 分钟。移除论文会请求清除预览，已下载的文件不受影响。{% if config.get("DSH_SOCKET") %}为避免重复调用，模型回复在本机内存中最多缓存 15 分钟。{% endif %}</p>
   </dialog>
   <dialog id="projects" aria-labelledby="projects-title">

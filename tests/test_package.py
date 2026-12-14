@@ -38,6 +38,23 @@ class ReleaseTests(unittest.TestCase):
         for name in ("README.md", "docs/install.md"):
             self.assertIn("github:zengyi1001/ReadPetal", (ROOT / name).read_text())
 
+    def test_release_metadata(self):
+        import tomllib
+
+        from paperflow import __version__
+
+        for path in ("package.json", "integrations/dsh/package.json"):
+            package = json.loads((ROOT / path).read_text())
+            self.assertEqual(package["version"], __version__)
+            self.assertEqual(package["license"], "AGPL-3.0-only")
+        project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+        self.assertEqual(project["license"], "AGPL-3.0-only")
+        self.assertIn("END OF TERMS AND CONDITIONS", (ROOT / "LICENSE").read_text())
+        for name in ("NOTICE.md", "src/paperflow/templates/index.html"):
+            self.assertIn(
+                f"zengyi1001/ReadPetal/tree/v{__version__}", (ROOT / name).read_text()
+            )
+
     def test_desktop_tarball(self):
         with tempfile.TemporaryDirectory() as folder:
             packed = json.loads(
@@ -53,7 +70,7 @@ class ReleaseTests(unittest.TestCase):
                     cwd=ROOT,
                 )
             )[0]
-            expected = {"package.json", "README.md"}
+            expected = {"package.json", "README.md", "LICENSE", "NOTICE.md"}
             expected.update(
                 "integrations/dsh/" + name
                 for name in (

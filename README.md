@@ -21,7 +21,7 @@ github:zengyi1001/ReadPetal
 
 点击 **安装 → 立即启用**，从侧边栏打开 **ReadPetal**。首次打开会联网下载并校验排版组件。看到双栏与单栏对照页就可以开始了，无需手动克隆仓库或安装 Python。
 
-已验证的桌面环境为 Apple 芯片 Mac 和 DSH 0.3.0-rc.1。安装需要能访问本仓库。[其他安装方式、旧版迁移与故障排查 →](docs/install.md)
+已验证的桌面环境为 Apple 芯片 Mac 和 DSH 0.3.0-rc.1。也可以从[正式发布页](https://github.com/zengyi1001/ReadPetal/releases/latest)下载插件包。[其他安装方式、旧版迁移与故障排查 →](docs/install.md)
 
 ## 试读一篇论文
 
@@ -61,5 +61,9 @@ github:zengyi1001/ReadPetal
 - 每份文件最多 25 MiB、150 页。带可选中文字的 PDF 效果通常更好。扫描件、密集数学推导和复杂表格请保留原页对照。
 - 当前入口是 DSH 桌面插件，暂不支持微信会话收发。手机阅读使用导出的 PDF。
 - 生成失败、导读不完整或找不到上次的文件？查看[使用指南](docs/guide.md)和[常见问题](docs/faq.md)。
+
+## 开源许可
+
+ReadPetal 的自有代码按 [GNU Affero General Public License v3.0 only](LICENSE)（`AGPL-3.0-only`）授权，按现状提供，不附带担保。字体、词典及依赖遵循各自许可。
 
 [版本说明](CHANGELOG.md) · [架构与验证](docs/architecture.md) · [参与开发](CONTRIBUTING.md) · [安全反馈](SECURITY.md) · [第三方组件](NOTICE.md)

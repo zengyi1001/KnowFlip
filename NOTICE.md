@@ -1,6 +1,6 @@
 # 第三方组件与示例
 
-ReadPetal 的依赖与随包数据各有其授权条件。以下说明用于定位上游来源和许可文本。
+ReadPetal 0.3.0 自有代码采用 [AGPL-3.0-only](LICENSE)。[对应版本的完整源码](https://github.com/zengyi1001/ReadPetal/tree/v0.3.0)包含运行、安装与构建脚本。依赖与随包数据各有其授权条件。以下说明用于定位上游来源和许可文本。
 
 - PDF 引擎依赖 [PyMuPDF](https://github.com/pymupdf/PyMuPDF) 和 MuPDF。上游提供 [GNU AGPLv3 和商业授权](https://artifex.com/licensing/)。桌面版在本机准备引擎时安装依赖。
 - 本机工作台使用 [Flask](https://github.com/pallets/flask) 及其依赖。独立 CPython 运行时来自 [python-build-standalone](https://github.com/astral-sh/python-build-standalone)。具体版本及校验信息见[引导程序](integrations/dsh/bootstrap.py)与[依赖锁定文件](integrations/dsh/macos.lock)。

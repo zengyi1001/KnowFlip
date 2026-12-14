@@ -2,6 +2,8 @@
   "name": "dsh-readpetal",
   "version": "0.3.0",
   "private": true,
+  "license": "AGPL-3.0-only",
+  "repository": "github:zengyi1001/ReadPetal",
   "description": "把论文重排成手机阅读版，使用 DSH 默认模型生成中文导读、生词释义和知识闪卡。",
   "type": "module",
   "main": "integrations/dsh/index.js",
@@ -29,6 +31,8 @@
     "./package.json": "./package.json"
   },
   "files": [
+    "LICENSE",
+    "NOTICE.md",
     "integrations/dsh/index.js",
     "integrations/dsh/model.js",
     "integrations/dsh/client.js",
