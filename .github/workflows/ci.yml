@@ -1,0 +1,27 @@
+name: ReadPetal
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        python: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils tesseract-ocr tesseract-ocr-eng
+      - run: python -m pip install . && python -m pip check
+      - run: python -m unittest discover -s tests
+      - run: node --test tests/*.test.mjs
+      - run: python tools/demo_spread.py output/demo
+      - run: npm pack --ignore-scripts

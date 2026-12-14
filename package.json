@@ -1,0 +1,43 @@
+{
+  "name": "dsh-readpetal",
+  "version": "0.3.0",
+  "private": true,
+  "description": "把论文重排成手机阅读版，使用 DSH 默认模型生成中文导读、生词释义和知识闪卡。",
+  "type": "module",
+  "main": "integrations/dsh/index.js",
+  "engines": {
+    "node": ">=22",
+    "dsh": "0.2.3-alpha.2 || 0.3.0-rc.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./integrations/dsh/cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ],
+      "platform": "web"
+    }
+  },
+  "exports": {
+    ".": "./integrations/dsh/index.js",
+    "./client": "./integrations/dsh/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "integrations/dsh/index.js",
+    "integrations/dsh/model.js",
+    "integrations/dsh/client.js",
+    "integrations/dsh/cordis.patch.yml",
+    "integrations/dsh/bootstrap.py",
+    "integrations/dsh/macos.lock",
+    "src/paperflow/*.py",
+    "src/paperflow/static/*",
+    "src/paperflow/templates/index.html",
+    "src/paperflow/data/*"
+  ]
+}

@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "paperflow"
+dynamic = ["version"]
+description = "Local academic PDF reflow, source-linked reading and study tools"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["PyMuPDF>=1.26.5,<1.28", "Flask>=3.1,<4"]
+
+[tool.setuptools.dynamic]
+version = {attr = "paperflow.__version__"}
+
+[tool.setuptools.package-data]
+paperflow = ["static/*", "templates/index.html", "data/*"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.data-files]
+"share/paperflow/dsh" = [
+    "integrations/dsh/client.js",
+    "integrations/dsh/cordis.patch.yml",
+    "integrations/dsh/index.js",
+    "integrations/dsh/model.js",
+    "integrations/dsh/package.json",
+]

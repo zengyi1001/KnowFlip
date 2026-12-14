@@ -1,0 +1,9 @@
+# 第三方组件与示例
+
+ReadPetal 的依赖与随包数据各有其授权条件。以下说明用于定位上游来源和许可文本。
+
+- PDF 引擎依赖 [PyMuPDF](https://github.com/pymupdf/PyMuPDF) 和 MuPDF。上游提供 [GNU AGPLv3 和商业授权](https://artifex.com/licensing/)。桌面版在本机准备引擎时安装依赖。
+- 本机工作台使用 [Flask](https://github.com/pallets/flask) 及其依赖。独立 CPython 运行时来自 [python-build-standalone](https://github.com/astral-sh/python-build-standalone)。具体版本及校验信息见[引导程序](integrations/dsh/bootstrap.py)与[依赖锁定文件](integrations/dsh/macos.lock)。
+- 离线英汉词典包含从 [ECDICT](https://github.com/skywind3000/ECDICT) 筛选的释义。随包保留 [MIT 许可](src/paperflow/data/ECDICT-LICENSE.txt)。
+- 数学字体使用 DejaVu Math TeX Gyre，随包保留[字体许可](src/paperflow/data/DejaVu-LICENSE.txt)。
+- 首页与工作台对照图来自[原创双栏样稿](tools/demo_spread.py)及实际排版结果。外部论文链接仅供读者自行访问，仓库不附带相应论文文件。

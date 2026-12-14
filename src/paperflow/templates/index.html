@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f7fb">
+  <link rel="icon" type="image/svg+xml" href="./static/readpetal.svg">
+  <title>ReadPetal · 论文阅读版生成器</title>
+  <link rel="stylesheet" href="./static/style.css">
+  <script defer src="./static/app.js"></script>
+  <script defer src="./static/reader.js"></script>
+  <script defer src="./static/projects.js"></script>
+</head>
+<body>
+  <a href="#workspace" class="skip">跳到工作台</a>
+  <header>
+    <div class="bar">
+      <h1 translate="no"><img class="mark" src="./static/readpetal.svg" alt="" width="38" height="38">ReadPetal</h1>
+      <nav aria-label="项目与帮助">
+        <button id="projects-open" aria-haspopup="dialog"><span data-icon="folder"></span>我的项目</button>
+        <button data-dialog="guide"><span data-icon="book"></span>使用指南</button>
+        <button data-dialog="privacy"><span data-icon="shield"></span>隐私说明</button>
+      </nav>
+    </div>
+  </header>
+  <main id="workspace">
+    <aside aria-label="阅读版设置">
+      <section>
+        <h2>导入论文</h2>
+        <input type="file" accept=".pdf,application/pdf" id="file" name="paper" hidden aria-label="选择 PDF 文件">
+        <button id="drop">
+          <span class="folder" aria-hidden="true"><i></i><b></b><em data-icon="up"></em></span>
+          <strong>拖放 PDF 文件至此</strong>
+          <span class="pick">或<span>点击选择文件</span></span>
+          <small>最大 25 MB，支持 150 页以内</small>
+        </button>
+        <form id="link-import" novalidate aria-label="从 arXiv 导入论文">
+          <label for="paper-url">
+            <span data-icon="link"></span>
+            <input id="paper-url" type="url" inputmode="url" aria-label="arXiv 论文链接"
+                   placeholder="粘贴 arXiv 链接…" maxlength="2048" autocomplete="off"
+                   spellcheck="false" autocapitalize="none" enterkeyhint="go">
+          </label>
+          <button type="submit">导入</button>
+          <small role="status" hidden>正在从 arXiv 下载论文…</small>
+        </form>
+        <div id="selected" hidden>
+          <span data-icon="file"></span>
+          <div><strong id="filename"></strong><small id="filesize"></small></div>
+          <button id="remove" aria-label="移除论文" title="移除论文"><span data-icon="close"></span></button>
+        </div>
+      <div id="output-actions" hidden>
+        <button id="regenerate"><span data-icon="refresh"></span>重新生成</button>
+        <button id="save-project"><span data-icon="folder"></span><span id="save-label">保存项目</span></button>
+      </div>
+      <small id="save-status" role="status" hidden></small>
+        <small role="status" id="report"></small>
+        <div id="study-result" hidden>
+          <button id="open-guides"></button><button id="open-cards"></button>
+        </div>
+        <p id="error" tabindex="-1" role="alert" hidden></p>
+      </section>
+      <section class="settings">
+        <div class="mode" role="group" aria-label="设置分类">
+          <button type="button" aria-pressed="true" aria-controls="layout">排版设置</button>
+          <button type="button" aria-pressed="false" aria-controls="study">学习工具<span id="enabled" hidden></span></button>
+        </div>
+        <form id="options">
+          <div id="layout">
+          <fieldset>
+            <legend>正文字号</legend>
+            <div class="segmented">
+              <label><input name="size" type="radio" value="11"><span><b class="small">A</b>小</span></label>
+              <label><input name="size" type="radio" value="13" checked><span><b>A</b>标准</span></label>
+              <label><input name="size" type="radio" value="15"><span><b class="large">A</b>大</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>行间距</legend>
+            <div class="segmented">
+              <label><input name="spacing" type="radio" value="1.4"><span><i class="lines dense"></i>紧凑</span></label>
+              <label><input name="spacing" type="radio" value="1.65" checked><span><i class="lines"></i>适中</span></label>
+              <label><input name="spacing" type="radio" value="1.9"><span><i class="lines wide"></i>宽松</span></label>
+            </div>
+          </fieldset>
+          <label id="ocr">扫描页识别
+            <select name="ocr">
+              <option value="">关闭</option>
+              <option value="eng">英文</option>
+              <option value="chi_sim">简体中文</option>
+              <option value="eng+chi_sim">中英混排</option>
+            </select>
+          </label>
+          <label class="switch">
+            <span>附上原文对照<small id="trace">点击阅读版页脚可跳转至原页</small></span>
+            <input name="originals" type="checkbox" role="switch" checked>
+          </label>
+          </div>
+          <div id="study" hidden>
+            <label class="switch">
+              <span>生词标注<small>在正文段落下方附中文释义</small></span>
+              <input type="checkbox" role="switch" name="vocabulary" value="1">
+            </label>
+            <label class="switch">
+              <span>{% if config.get("DSH_SOCKET") %}全文与章节导读{% else %}章节原文摘录{% endif %}<small id="summary-hint">{% if config.get("DSH_SOCKET") %}开启下方模型后，在摘要前和各章开头添加中文导读{% else %}在章首标出原文要点{% endif %}</small></span>
+              <input type="checkbox" role="switch" name="summaries" value="1">
+            </label>
+{% if concise %}
+            <label class="switch">
+              <span>精简版 PDF<small>另存删减版，保留原句和图表</small></span>
+              <input type="checkbox" role="switch" name="concise" value="1">
+            </label>
+{% endif %}
+            <label class="switch">
+              <span>{% if config.get("DSH_SOCKET") %}知识闪卡 PDF{% else %}原文复习卡 PDF{% endif %}<small id="card-hint">{% if config.get("DSH_SOCKET") %}需开启下方模型，生成中文问答{% else %}正面提问，背面查看原文要点{% endif %}</small></span>
+              <input type="checkbox" role="switch" name="flashcards" value="1">
+            </label>
+{% if config.get("DSH_SOCKET") %}
+            <label class="switch" id="model-choice">
+              <span>使用 DSH 默认模型<small>导读和闪卡会向模型提供方发送论文正文，可能涵盖全文并产生费用。仅标注生词时发送词语和上下文。</small></span>
+              <input type="checkbox" id="use-model" role="switch" autocomplete="off">
+            </label>
+{% endif %}
+            <button type="button" class="tune" id="tune"><span data-icon="book"></span>学习偏好与自定义术语<span data-icon="next"></span></button>
+          </div>
+        </form>
+        <div id="pending" hidden><small>设置已更改，当前预览仍是上一版。</small><button class="primary" id="apply">应用设置并重新生成</button></div>
+        <div id="editions" role="group" aria-label="选择预览和下载版本" hidden>
+          <button data-edition="reading" aria-pressed="true">阅读版</button>
+{% if concise %}
+          <button data-edition="concise" aria-pressed="false">精简版</button>
+{% endif %}
+          <button data-edition="flashcards" aria-pressed="false">闪卡</button>
+        </div>
+      </section>
+      <button class="primary" id="download" hidden><span data-icon="download"></span><span id="action">下载阅读版 PDF</span></button>
+      <small id="download-error" role="alert" hidden></small>
+      <a class="go" href="#preview">查看阅读预览</a>
+    </aside>
+    <section class="preview" id="preview" aria-label="阅读预览">
+      <div class="toolbar">
+        <h2><span data-icon="phone"></span>阅读预览</h2><span id="intro-label">排版示例</span>
+        <div class="tools" hidden>
+          <button id="minus" aria-label="缩小" title="缩小"><span data-icon="minus"></span></button>
+          <button id="reset" aria-label="恢复默认缩放" title="恢复默认缩放">100%</button>
+          <button id="plus" aria-label="放大" title="放大"><span data-icon="plus"></span></button>
+          <button id="expand" aria-label="展开预览" title="展开预览" aria-pressed="false"><span data-icon="expand"></span></button>
+        </div>
+      </div>
+      <div id="comparison">
+        <div class="spread">
+          <figure>
+            <figcaption><svg aria-hidden="true" viewBox="0 0 20 20"><rect x="2" y="2" width="16" height="16" rx="2"/><path d="M10 2v16M5 6h2m-2 4h2m-2 4h2m6-8h2m-2 4h2m-2 4h2"/></svg>双栏示例</figcaption>
+            <button type="button" aria-label="放大查看双栏示例" aria-haspopup="dialog">
+              <img src="./static/preview-before.jpg" width="1040" height="1436" alt="第 4.2 节双栏演示稿，左栏是组件生命周期图和 请求计数公式，右栏是安全卸载与重启">
+            </button>
+          </figure>
+          <div class="flow-arrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M13 5l7 7-7 7"/></svg>
+          </div>
+          <figure>
+            <figcaption><span data-icon="phone"></span>手机单栏版</figcaption>
+            <button type="button" aria-label="放大查看手机单栏版" aria-haspopup="dialog">
+              <img src="./static/preview-after.jpg" width="871" height="1436" alt="手机阅读版第 1 页，正文按单栏换行，图 1、图注和带下标的 请求计数公式随文保留">
+            </button>
+          </figure>
+        </div>
+        <p>原创双栏样稿与实际转换结果。点击页面可放大查看图表和公式。</p>
+      </div>
+      <div class="canvas" hidden>
+        <div class="scroller" tabindex="0" aria-label="预览页面，使用左右方向键翻页">
+          <div class="sheet" hidden>
+            <img id="paper" width="960" height="1584" alt="阅读版页面">
+            <div id="source-links"></div>
+            <button id="flip" aria-label="查看答案" hidden></button>
+          </div>
+        </div>
+        <div id="loading" role="status" hidden><i></i><span>正在生成预览…</span></div>
+        <div id="page-error" hidden>
+          <p role="alert"></p>
+          <button id="retry-page" class="primary">重新加载本页</button>
+        </div>
+        <div class="pager" role="group" aria-label="预览翻页" hidden>
+          <button id="prev" aria-label="上一页"><span data-icon="prev"></span></button>
+          <button id="number" aria-live="polite" title="跳转到指定页" aria-haspopup="dialog"></button>
+          <button id="next" aria-label="下一页"><span data-icon="next"></span></button>
+        </div>
+      </div>
+      <div class="reader-bar" id="reader-bar" hidden>
+        <button id="browse"><span data-icon="book"></span>目录与摘录</button>
+        <button id="magnify" aria-haspopup="dialog" hidden>局部放大</button>
+        <div class="source-pair" role="group" aria-label="原文对照">
+          <button id="compare" hidden>对照原页</button>
+          <button id="compare-lower" hidden>下段原文</button>
+        </div>
+        <button id="back-jump" hidden>返回刚才位置</button>
+        <button id="practice" hidden>开始复习</button>
+      </div>
+      <div class="drill" id="drill" hidden>
+        <span id="progress" role="status"></span>
+        <button id="reveal">看答案</button>
+        <button id="again">再练</button><button id="known">记住了</button>
+        <button id="end-drill">结束</button>
+      </div>
+      <small id="reader-error" role="alert" hidden></small>
+    </section>
+  </main>
+  <dialog id="detail" aria-labelledby="detail-heading">
+    <div class="detail-head">
+      <h2 id="detail-heading">局部放大</h2>
+      <span id="detail-origin"></span>
+      <button id="detail-compare">对照原页</button>
+      <button class="dismiss" aria-label="关闭局部放大"><span data-icon="close"></span></button>
+    </div>
+    <div id="detail-stage">
+      <div id="detail-scroll" role="region" tabindex="0" aria-label="放大区域，可用方向键滚动，按加减键缩放">
+        <img id="detail-image" alt="" hidden>
+      </div>
+      <div id="detail-notice">
+        <span id="detail-status" role="status"></span>
+        <button id="detail-retry" hidden>重试</button>
+      </div>
+    </div>
+    <div class="detail-tools">
+      <div id="detail-nav">
+        <button id="detail-prev" aria-label="上一处"><span data-icon="prev"></span></button>
+        <span id="detail-count" aria-live="polite"></span>
+        <button id="detail-next" aria-label="下一处"><span data-icon="next"></span></button>
+      </div>
+      <div>
+        <button id="detail-minus" aria-label="缩小局部"><span data-icon="minus"></span></button>
+        <button id="detail-fit" aria-label="恢复适合宽度" title="恢复适合宽度">100%</button>
+        <button id="detail-plus" aria-label="放大局部"><span data-icon="plus"></span></button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="preferences" aria-labelledby="preferences-heading">
+    <button class="dismiss" aria-label="关闭学习偏好"><span data-icon="close"></span></button>
+    <h2 id="preferences-heading">学习偏好</h2>
+    <p>偏好仅对已开启的学习工具生效。</p>
+    <form id="tuning">
+      <label{% if config.get("DSH_SOCKET") %} hidden{% endif %}>原文摘录详略<select id="depth"><option value="brief">简短 · 最多 2 句</option><option value="standard" selected>自适应 · 最多 6 句</option><option value="detailed">详细 · 最多 10 句</option></select></label>
+{% if concise %}
+      <label>精简程度<select id="compression"><option value="safe">保守 · 优先保留</option><option value="focus">速读 · 删减辅助说明</option><option value="semantic">语义精简 · 本地模型（实验）</option></select></label>
+      <small>语义精简需配置本地模型，服务不可用时回退到速读。速读可能略去推导细节，可在「目录与摘录」恢复原句。</small>
+      <label id="fold-option"><input type="checkbox" id="fold">精简版收起证明过程</label>
+      <small id="fold-help">保留定理和结论，点击证明标记可查看原页。需开启原文对照。</small>
+{% endif %}
+      <label>词典范围<select id="words"><option value="auto">自动 · 计算机论文精选</option><option value="extended">扩展 · 含通用词典</option><option value="custom">仅自定义术语</option></select></label>
+      <label for="glossary" class="lexicon-label">自定义术语<span id="entry-count"></span></label>
+      <textarea id="glossary" maxlength="12000" rows="4" placeholder="machine learning=机器学习&#10;API=应用程序接口" autocomplete="off" spellcheck="false" aria-describedby="glossary-info"></textarea>
+      <small id="glossary-info">每行填写 术语=释义，支持英文短语、缩写、中文和两列 TSV，最多 500 条。更换论文后清空。</small>
+      <div class="lex-actions"><button type="button" id="import-terms">导入 TXT / TSV</button><input type="file" id="terms-file" hidden accept=".tsv,.txt"><button type="button" id="save-terms">保存术语表</button></div>
+      <small id="profile-error" role="alert"></small>
+      <button class="primary">应用偏好</button>
+    </form>
+  </dialog>
+  <dialog id="library" aria-labelledby="library-heading">
+    <button class="dismiss" aria-label="关闭目录与摘录"><span data-icon="close"></span></button>
+    <h2 id="library-heading">目录与摘录</h2>
+    <form id="goto"><label for="target-page" id="page-label">跳到第</label><input id="target-page" inputmode="numeric" type="number" min="1" required><span id="page-total"></span><button>跳转</button></form>
+    <div class="mode" id="sections" role="group" aria-label="浏览内容">
+      <button data-section="outline">目录</button><button data-section="summaries">导读</button>
+      <button data-section="terms">词表</button>{% if concise %}<button data-section="cuts">删句</button>{% endif %}<button data-section="cards">闪卡</button>
+    </div>
+    <input type="search" autocomplete="off" id="query" placeholder="筛选章节或原句…" aria-label="筛选当前列表">
+    <div id="list-info" role="status"></div>
+    <div id="library-list"></div>
+    <small id="restore-status" role="status" tabindex="-1" hidden></small>
+    <div id="library-actions">
+{% if concise %}
+      <button id="restore" class="primary" hidden>保留勾选的原句并重新生成</button>
+{% endif %}
+      <button id="download-list" hidden>导出 TSV</button>
+    </div>
+  </dialog>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <button class="dismiss" aria-label="关闭"><span data-icon="close"></span></button>
+    <h2 id="guide-title">使用指南</h2>
+    <ol>
+      <li>选择或拖入 PDF，或粘贴 arXiv 的 PDF、摘要或 HTML 页面链接，按回车或点击「导入」。对扫描件可在排版设置中选择本地识别语言，需要服务器安装对应的 Tesseract 语言包。加密文件请先解除保护。</li>
+      <li>调整字号和行间距，预览会自动更新。在预览区用左右方向键或下方按钮翻页。</li>
+      <li>在学习工具中单独开启生词标注、导读或知识闪卡。生词以英文为主，专业译法请结合上下文核对。</li>
+      <li>知识闪卡每两页一组，正面提出问题，背面展示要点和原文出处。</li>
+      <li>在下载按钮上方切换版本，分别预览并下载 PDF。开启原文对照后，可在 PDF 阅读器中点击页脚核对公式、图表和引用。</li>
+    </ol>
+{% if config.get("DSH_SOCKET") %}
+    <p>在「学习工具」开启 DSH 默认模型后，章首会用一段中文介绍本章讨论的问题、作者的观点和理由。闪卡背面会用中文解释知识点。关闭模型时不生成导读和知识闪卡。每次最多请求 4 批，超出预算、超时或未通过校验的章节会跳过。模型内容可能有误，请对照原句核实。</p>
+{% endif %}
+    <p>点击图表或公式的原图片段，或选择「局部放大」。用加减键缩放、方向键滚动，按 Esc 回到原位置。</p>
+    <p>下载的阅读版中，点按页眉的「点按放大」或对应图文可查看放大页。横向内容请顺时针旋转手机阅读，再点页眉返回正文。跳转需阅读器支持 PDF 内部链接。</p>
+    <p>点击页码跳页。通过「目录与摘录」筛选章节、查看导读依据和修改术语。原文对照开启时可直接点击导读跳转到首条依据所在页。更换论文会清空术语表与复习进度。</p>
+    <p>打开闪卡后选择「开始复习」。按空格看答案，按 1 再练或 3 标记记住。再练的卡片会回到本轮末尾，进度仅在本轮保留。</p>
+    <p>复杂分栏和数学排版可能影响识别，重要数据请核对原文。</p>
+  </dialog>
+  <dialog id="privacy" aria-labelledby="privacy-title">
+    <div class="privacy-head">
+      <h2 id="privacy-title">隐私说明</h2>
+      <button class="dismiss" aria-label="关闭隐私说明"><span data-icon="close"></span></button>
+    </div>
+{% if config.get("PAPERFLOW_DESKTOP") %}
+    <p><strong>本机处理</strong>PDF 解析和排版在这台电脑上完成。默认仅使用本地词典，不调用模型。</p>
+{% else %}
+    <p><strong>处理位置</strong>论文在运行 ReadPetal 的设备上处理。如果你连接的是另一台设备，文件和学习设置会传到那台设备。</p>
+{% endif %}
+{% if config.get("DSH_SOCKET") %}
+    <p><strong>可选的大语言模型</strong>开启「使用 DSH 默认模型」后，生成中文导读或知识闪卡时，ReadPetal 会向 DSH 配置的模型提供方发送论文标题、摘要、目录和各章正文，可能涵盖全文。仅标注生词时只发送生词和上下文。不会发送 PDF 文件、图片或自定义词表。</p>
+    <p>模型提供方可能在云端处理或保留上述内容，并按用量收费。请确认论文允许外发。关闭模型、移除或更换论文时会请求停止后续调用，已发出的内容无法撤回。更换论文后需重新开启。</p>
+{% else %}
+    <p><strong>模型使用</strong>排版和学习工具不调用大语言模型（LLM）。生词释义来自词典，章首与闪卡背面展示原文要点。{% if concise %}选择实验性语义精简后，工作台会将部分原文交给已配置的本地模型处理。{% endif %}</p>
+{% endif %}
+    <p><strong>链接导入</strong>提交 arXiv 链接时，ReadPetal 会用论文编号向 arXiv 请求 PDF，不会发送本机文件或学习设置。</p>
+    <p><strong>我的项目</strong>最近的生成结果暂存在当前页面，刷新或关闭后会清除。点击「保存项目」会在当前工作台的本机存储中保留原论文、各版 PDF、排版选项及学习内容（含使用过的释义）。项目不保存模型授权和自定义词表文件。可在「我的项目」中删除。清理应用数据也会移除本地项目，请单独下载重要文件。</p>
+    <p><strong>临时保存</strong>预览结果在内存中保留 {{ preview_minutes }} 分钟。移除论文会请求清除预览，已下载的文件不受影响。{% if config.get("DSH_SOCKET") %}为避免重复调用，模型回复在本机内存中最多缓存 15 分钟。{% endif %}</p>
+  </dialog>
+  <dialog id="projects" aria-labelledby="projects-title">
+    <button class="dismiss" aria-label="关闭我的项目"><span data-icon="close"></span></button>
+    <h2 id="projects-title">我的项目</h2>
+    <p>临时版本仅在当前页面保留，最多 10 个。保存后可在此设备重新打开，查看结果不会调用模型。</p>
+    <input id="project-search" type="search" aria-label="搜索项目" placeholder="搜索论文或项目名称" autocomplete="off">
+    <div id="project-list"></div>
+    <input type="file" id="archive-file" accept="application/pdf,.pdf" hidden>
+    <button id="archive-open" class="tune"><span data-icon="folder"></span>收录已有输出 PDF</button>
+    <small role="status" id="project-message"></small>
+  </dialog>
+  <dialog id="retry-model" aria-labelledby="retry-title">
+    <h2 id="retry-title">重新生成学习材料？</h2>
+    <p>将重新调用 DSH 模型，按已选工具发送正文或词语上下文，可能产生费用。上一版可在「我的项目」查看。</p>
+    <div class="project-buttons"><button id="retry-cancel" autofocus>取消</button><button id="retry-confirm">重新生成</button></div>
+  </dialog>
+</body>
+</html>
