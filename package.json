@@ -9,7 +9,7 @@
   "main": "integrations/dsh/index.js",
   "engines": {
     "node": ">=22",
-    "dsh": "0.2.3-alpha.2 || 0.3.0-rc.1"
+    "dsh": "0.2.3-alpha.2 || >=0.3.0-rc.1 <0.4.0-0"
   },
   "dsh": {
     "bundle": {
