@@ -1,0 +1,98 @@
+[
+  {
+    "id": "translation",
+    "field": "translation",
+    "language": "zh",
+    "url": "https://aclanthology.org/O07-2011.pdf",
+    "sha256": "f944c126687185e8df55eb169b0a0ee507bfdd3344fedf22203432a50469d883",
+    "pages": 15
+  },
+  {
+    "id": "syntax",
+    "field": "syntax",
+    "language": "zh",
+    "url": "https://aclanthology.org/2020.ccl-1.12.pdf",
+    "sha256": "5602e8781d4bcf14f2adb0c437c35464abe1c2f59e2d314ffd42c8392b12a82e",
+    "pages": 11
+  },
+  {
+    "id": "recurrence",
+    "field": "mathematics",
+    "language": "en",
+    "url": "https://arxiv.org/pdf/math/0503367",
+    "sha256": "a4cd5b0504225548d86087ef5805fa0f59df44dbd180f1d4281c1c51b9ce130a",
+    "pages": 8
+  },
+  {
+    "id": "imaging",
+    "field": "medical-imaging",
+    "language": "en",
+    "url": "https://arxiv.org/pdf/1505.04597",
+    "sha256": "a3172b2124f38e260dc2c7ed968d87c31bc94dbc19a42a7ab3dcbd7534319c44",
+    "pages": 8
+  },
+  {
+    "id": "poetry",
+    "field": "humanities",
+    "language": "en",
+    "url": "https://arxiv.org/pdf/2310.09357",
+    "sha256": "4e786bb00496ebf13a7a4c91385ade775aa0e92bfbd8faac38ece359938d7fd8",
+    "pages": 6
+  },
+  {
+    "id": "forest",
+    "field": "ecology",
+    "language": "en",
+    "url": "https://arxiv.org/pdf/1902.10950",
+    "sha256": "cee4c5e7e70703704d41cef90db9210c22880c43c0b8a4888d2149acd790269f",
+    "pages": 43
+  },
+  {
+    "id": "economy",
+    "field": "economics",
+    "language": "en",
+    "url": "https://arxiv.org/pdf/0909.3890",
+    "sha256": "d2627e94e10ff1d478da1eac6aeee1275df1b8eedccb7c17e7bb9826888d3746",
+    "pages": 20
+  },
+  {
+    "id": "cosmology",
+    "field": "astronomy",
+    "language": "en",
+    "url": "https://arxiv.org/pdf/1807.06209",
+    "sha256": "8e172730faf07c9f4ff3fdcc7043f76ed67df6f76066d47df30d693025b6ce77",
+    "pages": 73
+  },
+  {
+    "id": "design",
+    "field": "epidemiology",
+    "language": "en",
+    "url": "https://arxiv.org/pdf/2004.06033",
+    "sha256": "f3cb77865ae701087b24e2f83146bd4e6a17aaaaec053a59232068be6d93500d",
+    "pages": 23
+  },
+  {
+    "id": "collider",
+    "field": "physics",
+    "language": "en",
+    "url": "https://arxiv.org/pdf/1207.7214",
+    "sha256": "e038215492b06a5f79bab24098c0004c75b0588f99724d8ea2345a6ece0bd53b",
+    "pages": 38
+  },
+  {
+    "id": "networks",
+    "field": "network-science",
+    "language": "en",
+    "url": "https://arxiv.org/pdf/cond-mat/0106096",
+    "sha256": "b1a4b88dcfb29219e0b9a4736fa376149a210fbddf97c9f8ece6c309e5131a38",
+    "pages": 54
+  },
+  {
+    "id": "language",
+    "field": "computer-science",
+    "language": "en",
+    "url": "https://arxiv.org/pdf/2005.14165",
+    "sha256": "97fd272f1fdfc18677462d0292f5fbf26ca86b4d1b485c2dba03269b643a0e83",
+    "pages": 75
+  }
+]

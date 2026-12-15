@@ -23,3 +23,24 @@ output/
 artifacts/
 private/
 .dsh/
+# Local source material, model files, exports and private evaluations
+/artifacts
+/models/
+/recordings/
+/local/
+*.mp3
+*.m4a
+*.wav
+*.mp4
+*.flac
+*.webm
+*.onnx
+*.safetensors
+*.pt
+*.gguf
+*.quality.*
+*.concise-labels.json
+*.srt
+*.vtt
+DSH-summary-scores*.csv
+*.bundle

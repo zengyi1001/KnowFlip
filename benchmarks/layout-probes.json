@@ -1,0 +1,98 @@
+[
+  {
+    "id": "gravity",
+    "sha256": "e5e864c23d015b69be17e5b5d51b5b462d2829353a867513414b6728f54589c4",
+    "page": 4,
+    "size": [356, 460],
+    "points": [[225, 80, "figure"], [140, 224, "caption"], [91, 289, "text"], [88, 382, "text"], [222, 295, "text"], [239, 392, "text"]],
+    "chains": [[1, 2, 3, 4, 5, 6]]
+  },
+  {
+    "id": "sentiment",
+    "sha256": "c78c0f8f80a91960ad9a3927260b598cdd77ccdb39199db038c5e3f61419dfbf",
+    "page": 3,
+    "size": [326, 460],
+    "points": [[95, 69, "text"], [150, 134, "text"], [137, 239, "text"], [70, 295, "heading"], [62, 317, "heading"], [97, 340, "text"], [77, 396, "heading"], [129, 415, "text"]],
+    "chains": [[1, 2, 3, 4, 5, 6, 7, 8]]
+  },
+  {
+    "id": "residual",
+    "sha256": "1e0651b6810ecba34a3dbc5b5b0209226f889004607c1f203540a48d64e5a93a",
+    "page": 6,
+    "size": [356, 460],
+    "points": [[108, 86, "table"], [85, 131, "caption"], [88, 182, "table"], [76, 232, "caption"], [89, 274, "table"], [85, 303, "caption"], [95, 340, "text"], [96, 377, "text"], [222, 59, "figure"], [235, 99, "caption"], [227, 145, "text"], [226, 279, "text"]],
+    "chains": [[1, 2, 3, 4, 5, 6, 7, 8], [9, 10, 11, 12], [8, 11]]
+  },
+  {
+    "id": "corpus",
+    "sha256": "9f87bc18a734a66412336899eb27db1f12d7cc67e9aec21a31e1fe8aa8318399",
+    "page": 4,
+    "size": [326, 460],
+    "points": [[106, 70, "text"], [70, 117, "heading"], [138, 165, "text"], [134, 249, "text"], [158, 350, "table"], [161, 393, "caption"], [121, 414, "text"]],
+    "chains": [[1, 2, 3, 4, 5, 6, 7]]
+  },
+  {
+    "id": "markets",
+    "sha256": "85ecc607203f47ac51a844096a5cd5b4e19045f749b53b575081281208499d69",
+    "page": 15,
+    "size": [326, 460],
+    "points": [[133, 74, "text"], [152, 184, "text"], [190, 306, "text"]],
+    "chains": [[1, 2, 3]]
+  },
+  {
+    "id": "vgg",
+    "sha256": "83728f9efc21081792902b4c17a4657022d1e4a92ec81655c2427f4ef0755e50",
+    "page": 5,
+    "size": [356, 460],
+    "points": [[119, 56, "text"], [85, 78, "heading"], [152, 134, "text"], [141, 207, "text"], [112, 267, "heading"], [126, 307, "text"], [126, 376, "heading"], [167, 402, "text"]],
+    "chains": [[1, 2, 3, 4, 5, 6, 7, 8]]
+  },
+  {
+    "id": "patches",
+    "sha256": "8ce7b83971a14508ca711a27c875c9b6914c4f6767cf3150fb1ca6c07aa056d6",
+    "page": 7,
+    "size": [356, 460],
+    "points": [[114, 79, "figure"], [118, 147, "caption"], [222, 79, "figure"], [222, 147, "caption"], [138, 219, "figure"], [185, 285, "caption"], [176, 353, "text"]],
+    "chains": [[1, 2, 5, 6, 7], [3, 4, 5]]
+  },
+  {
+    "id": "norm",
+    "sha256": "c464f839fb8d59f7fde92f9b4caa67c2d1f2f196b88f93fb60502249df0aaef7",
+    "page": 6,
+    "size": [356, 460],
+    "points": [[169, 59, "figure"], [156, 103, "caption"], [162, 137, "table"], [161, 172, "caption"], [160, 238, "text"], [97, 282, "heading"], [135, 307, "text"], [129, 338, "heading"], [135, 375, "text"]],
+    "chains": [[1, 2, 3, 4, 5, 6, 7, 8, 9]]
+  },
+  {
+    "id": "geometry",
+    "sha256": "945e278613c45ea1ab617b28c3095783d0e68958dc0546dfcfa9b42b9674fbe1",
+    "page": 9,
+    "size": [356, 460],
+    "points": [[121, 101, "text"], [102, 169, "text"], [147, 212, "formula"], [132, 238, "text"], [154, 267, "formula"], [145, 296, "text"], [146, 352, "text"]],
+    "chains": [[1, 2, 3, 4, 5, 6, 7]]
+  },
+  {
+    "id": "supersymmetry",
+    "sha256": "962ae24966f1218d3fc2b358decb4208de9eeed7009ead5094668015f103631a",
+    "page": 5,
+    "size": [326, 460],
+    "points": [[164, 62, "formula"], [162, 76, "text"], [129, 101, "formula"], [165, 139, "formula"], [129, 161, "text"], [164, 181, "formula"], [121, 204, "text"], [165, 235, "formula"], [121, 265, "text"], [149, 325, "formula"], [124, 366, "text"]],
+    "chains": [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]]
+  },
+  {
+    "id": "adam",
+    "sha256": "eab9c73ae2ceda884b94830bda99312254bac4806f6c9f045cbab90721ecda31",
+    "page": 4,
+    "size": [326, 460],
+    "points": [[94, 66, "heading"], [146, 94, "text"], [155, 128, "formula"], [149, 172, "text"], [141, 229, "formula"], [152, 258, "text"], [156, 335, "formula"], [92, 375, "heading"], [157, 398, "text"]],
+    "chains": [[1, 2, 3, 4, 5, 6, 7, 8, 9]]
+  },
+  {
+    "id": "traffic",
+    "sha256": "05826ed6dc4d2fc99c672cd7199e9c35cd9ba1a0ca7a1a5b9982aa7ffc9f4116",
+    "page": 8,
+    "size": [356, 460],
+    "points": [[91, 38, "text"], [105, 70, "formula"], [104, 112, "formula"], [111, 145, "text"], [104, 196, "formula"], [103, 224, "text"], [115, 280, "formula"], [102, 346, "formula"], [115, 405, "text"], [243, 55, "text"], [259, 101, "formula"], [243, 200, "text"], [265, 233, "formula"], [249, 285, "formula"], [253, 374, "formula"]],
+    "chains": [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]]
+  }
+]

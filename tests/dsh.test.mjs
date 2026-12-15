@@ -70,7 +70,7 @@ test('desktop backend shares startup and restricts embedding to its host', async
   assert.match(html, /使用 DSH 默认模型/)
   assert.match(html, /提供方可能在云端/)
   assert.doesNotMatch(html, /不调用大语言模型|精简版 PDF/)
-  assert.doesNotMatch(html, /上传到当前 ReadPetal 服务|如果你连接的是另一台设备/)
+  assert.doesNotMatch(html, /上传到当前 KnowFlip 服务|如果你连接的是另一台设备/)
   await asset.text()
   backend.dispose()
   assert.equal((await fetch(url)).status, 503)

@@ -5,17 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f6f7fb">
   <link rel="icon" type="image/svg+xml" href="./static/readpetal.svg">
-  <title>ReadPetal · 论文阅读版生成器</title>
+  <title>KnowFlip · 手机阅读版</title>
   <link rel="stylesheet" href="./static/style.css">
   <script defer src="./static/app.js"></script>
   <script defer src="./static/reader.js"></script>
   <script defer src="./static/projects.js"></script>
+  <script defer src="./static/duet.js"></script>
 </head>
 <body>
   <a href="#workspace" class="skip">跳到工作台</a>
   <header>
     <div class="bar">
-      <h1 translate="no"><img class="mark" src="./static/readpetal.svg" alt="" width="38" height="38">ReadPetal</h1>
+      <h1 translate="no"><img class="mark" src="./static/readpetal.svg" alt="" width="38" height="38">KnowFlip</h1>
       <nav aria-label="项目与帮助">
         <button id="projects-open" aria-haspopup="dialog"><span data-icon="folder"></span>我的项目</button>
         <button data-dialog="guide"><span data-icon="book"></span>使用指南</button>
@@ -26,7 +27,19 @@
   <main id="workspace">
     <aside aria-label="阅读版设置">
       <section>
-        <h2>导入论文</h2>
+        <h2>导入内容</h2>
+        <form id="link-import" novalidate aria-label="从公开链接导入">
+          <label for="paper-url">
+            <span data-icon="link"></span>
+            <input id="paper-url" type="text" name="share" aria-label="公开链接或分享文案" aria-describedby="link-help"
+                   placeholder="粘贴分享链接…" maxlength="8192" autocomplete="off"
+                   spellcheck="false" autocapitalize="none" enterkeyhint="go">
+          </label>
+          <button type="submit">导入</button>
+          <small id="link-help">可直接粘贴分享文案。支持 arXiv、小宇宙、Apple 播客、Changelog、部分 RSS 和公开视频。</small>
+          <select id="episode" aria-label="选择播客单集" hidden></select>
+          <small id="link-progress" role="status" hidden></small>
+        </form>
         <input type="file" accept=".pdf,application/pdf" id="file" name="paper" hidden aria-label="选择 PDF 文件">
         <button id="drop">
           <span class="folder" aria-hidden="true"><i></i><b></b><em data-icon="up"></em></span>
@@ -34,20 +47,10 @@
           <span class="pick">或<span>点击选择文件</span></span>
           <small>最大 25 MB，支持 150 页以内</small>
         </button>
-        <form id="link-import" novalidate aria-label="从 arXiv 导入论文">
-          <label for="paper-url">
-            <span data-icon="link"></span>
-            <input id="paper-url" type="url" inputmode="url" aria-label="arXiv 论文链接"
-                   placeholder="粘贴 arXiv 链接…" maxlength="2048" autocomplete="off"
-                   spellcheck="false" autocapitalize="none" enterkeyhint="go">
-          </label>
-          <button type="submit">导入</button>
-          <small role="status" hidden>正在从 arXiv 下载论文…</small>
-        </form>
         <div id="selected" hidden>
           <span data-icon="file"></span>
           <div><strong id="filename"></strong><small id="filesize"></small></div>
-          <button id="remove" aria-label="移除论文" title="移除论文"><span data-icon="close"></span></button>
+          <button id="remove" aria-label="移除内容" title="移除内容"><span data-icon="close"></span></button>
         </div>
       <div id="output-actions" hidden>
         <button id="regenerate"><span data-icon="refresh"></span>重新生成</button>
@@ -59,6 +62,22 @@
           <button id="open-guides"></button><button id="open-cards"></button>
         </div>
         <p id="error" tabindex="-1" role="alert" hidden></p>
+      </section>
+      <section id="duet" data-mode="{{ duet_mode or '' }}" aria-labelledby="duet-heading" hidden>
+        <h2 id="duet-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-9v4"/></svg>中文双人播客</h2>
+        <small id="duet-hint">{% if duet_mode == 'dsh' %}中英文长节目均改编为 5–15 分钟的中文对谈。DSH 模型编稿，在本机配音。{% elif duet_mode %}中英文长节目均改编为 5–15 分钟的中文对谈，短节目生成简短回顾。编稿和配音均在本机完成。{% else %}此工作台尚未安装对话或语音组件。{% endif %}</small>
+        <div id="duet-output" hidden>
+          <strong id="duet-title"></strong>
+          <small id="duet-review" hidden></small>
+          <audio id="duet-player" aria-label="中文合成对谈" aria-describedby="duet-hint" controls preload="metadata"></audio>
+          <details id="duet-chapters" hidden><summary>话题目录</summary><div></div></details>
+          <div class="duet-actions">
+            <button id="duet-text" aria-haspopup="dialog">对话与出处</button>
+            <button id="duet-download"><span data-icon="download"></span>下载 MP3</button>
+          </div>
+        </div>
+        <small role="status" id="duet-progress"></small>
+        <button id="duet-run" aria-describedby="duet-hint">生成中文对谈</button>
       </section>
       <section class="settings">
         <div class="mode" role="group" aria-label="设置分类">
@@ -95,14 +114,20 @@
             <span>附上原文对照<small id="trace">点击阅读版页脚可跳转至原页</small></span>
             <input name="originals" type="checkbox" role="switch" checked>
           </label>
+          <label class="switch" id="tidy-choice" hidden>
+            <span>轻度整理<small>整理标点和少量口头重复，参考节目署名校对同音专名。关闭可查看原始转写。</small></span>
+            <input name="tidy" type="checkbox" value="1" role="switch" checked disabled>
+          </label>
+          <small id="media-hint" hidden>文字稿保留时间戳。下载 PDF 后点击时间戳可返回来源，部分平台仅能打开单集。</small>
           </div>
           <div id="study" hidden>
+            <small id="media-study" hidden>{% if config.get("DSH_SOCKET") %}当前支持文字稿分节导读。{% else %}文字稿的中文分节导读需要在 DSH 工作台中开启默认模型。{% endif %}</small>
             <label class="switch">
               <span>生词标注<small>在正文段落下方附中文释义</small></span>
               <input type="checkbox" role="switch" name="vocabulary" value="1">
             </label>
             <label class="switch">
-              <span>{% if config.get("DSH_SOCKET") %}全文与章节导读{% else %}章节原文摘录{% endif %}<small id="summary-hint">{% if config.get("DSH_SOCKET") %}开启下方模型后，在摘要前和各章开头添加中文导读{% else %}在章首标出原文要点{% endif %}</small></span>
+              <span>{% if config.get("DSH_SOCKET") %}<span id="summary-label">全文与章节导读</span>{% else %}章节原文摘录{% endif %}<small id="summary-hint">{% if config.get("DSH_SOCKET") %}开启下方模型后，在摘要前和各章开头添加中文导读{% else %}在章首标出原文要点{% endif %}</small></span>
               <input type="checkbox" role="switch" name="summaries" value="1">
             </label>
 {% if concise %}
@@ -117,7 +142,7 @@
             </label>
 {% if config.get("DSH_SOCKET") %}
             <label class="switch" id="model-choice">
-              <span>使用 DSH 默认模型<small>导读和闪卡会向模型提供方发送论文正文，可能涵盖全文并产生费用。仅标注生词时发送词语和上下文。</small></span>
+              <span>使用 DSH 默认模型<small>导读和闪卡会向模型提供方发送正文或文字稿，可能涵盖全文并产生费用。仅标注生词时发送词语和上下文。</small></span>
               <input type="checkbox" id="use-model" role="switch" autocomplete="off">
             </label>
 {% endif %}
@@ -205,6 +230,20 @@
       <small id="reader-error" role="alert" hidden></small>
     </section>
   </main>
+  <dialog id="duet-consent" aria-labelledby="consent-title">
+    <h2 id="consent-title">使用 DSH 编写对谈稿？</h2>
+    <p>整期改编通常需要数十次模型调用，最多 120 次。单集标题、文字稿和改编稿会发送给 DSH 默认模型提供方，可能覆盖全文并按用量收费。原音频和配音留在本机。</p>
+    <div class="duet-actions"><button class="dismiss">取消</button><button id="duet-allow">确认并生成</button></div>
+  </dialog>
+  <dialog id="duet-notes" aria-labelledby="duet-notes-title">
+    <div class="privacy-head"><h2 id="duet-notes-title">对话与出处</h2><button class="dismiss" aria-label="关闭对话"><span data-icon="close"></span></button></div>
+    <p>AI 改编可能有误。点击台词时间可试听，展开依据可核对原稿。原节目时间为所在片段的起点。</p>
+    <div id="duet-turns"></div>
+    <div class="duet-actions" id="duet-edit-actions">
+      <button id="duet-edit">修改台词</button>
+      <button id="duet-revoice" hidden>在本机重新配音</button>
+    </div>
+  </dialog>
   <dialog id="detail" aria-labelledby="detail-heading">
     <div class="detail-head">
       <h2 id="detail-heading">局部放大</h2>
@@ -278,6 +317,7 @@
     <button class="dismiss" aria-label="关闭"><span data-icon="close"></span></button>
     <h2 id="guide-title">使用指南</h2>
     <ol>
+      <li>粘贴包含一条公开链接的分享文案，点击「导入」。可尝试小宇宙、Apple 播客单集、部分 RSS、B 站或 YouTube 视频。平台要求登录或限制访问时无法导入。音轨上限为 192 MiB，最长 3 小时。</li>
       <li>选择或拖入 PDF，或粘贴 arXiv 的 PDF、摘要或 HTML 页面链接，按回车或点击「导入」。对扫描件可在排版设置中选择本地识别语言，需要服务器安装对应的 Tesseract 语言包。加密文件请先解除保护。</li>
       <li>调整字号和行间距，预览会自动更新。在预览区用左右方向键或下方按钮翻页。</li>
       <li>在学习工具中单独开启生词标注、导读或知识闪卡。生词以英文为主，专业译法请结合上下文核对。</li>
@@ -301,18 +341,20 @@
 {% if config.get("PAPERFLOW_DESKTOP") %}
     <p><strong>本机处理</strong>PDF 解析和排版在这台电脑上完成。默认仅使用本地词典，不调用模型。</p>
 {% else %}
-    <p><strong>处理位置</strong>论文在运行 ReadPetal 的设备上处理。如果你连接的是另一台设备，文件和学习设置会传到那台设备。</p>
+    <p><strong>处理位置</strong>论文在运行 KnowFlip 的设备上处理。如果你连接的是另一台设备，文件和学习设置会传到那台设备。</p>
 {% endif %}
 {% if config.get("DSH_SOCKET") %}
-    <p><strong>可选的大语言模型</strong>开启「使用 DSH 默认模型」后，生成中文导读或知识闪卡时，ReadPetal 会向 DSH 配置的模型提供方发送论文标题、摘要、目录和各章正文，可能涵盖全文。仅标注生词时只发送生词和上下文。不会发送 PDF 文件、图片或自定义词表。</p>
-    <p>模型提供方可能在云端处理或保留上述内容，并按用量收费。请确认论文允许外发。关闭模型、移除或更换论文时会请求停止后续调用，已发出的内容无法撤回。更换论文后需重新开启。</p>
+    <p><strong>可选的大语言模型</strong>开启「使用 DSH 默认模型」后，生成中文导读或知识闪卡时，KnowFlip 会向 DSH 配置的模型提供方发送论文标题、摘要、目录和各章正文，或单集标题与分段文字稿，可能涵盖全文。仅标注生词时只发送生词和上下文。不会发送音视频、PDF 文件、图片或自定义词表。</p>
+    <p>模型提供方可能在云端处理或保留上述内容，并按用量收费。请确认内容允许外发。关闭模型、移除或更换论文时会请求停止后续调用，已发出的内容无法撤回。更换论文后需重新开启。</p>
 {% else %}
     <p><strong>模型使用</strong>排版和学习工具不调用大语言模型（LLM）。生词释义来自词典，章首与闪卡背面展示原文要点。{% if concise %}选择实验性语义精简后，工作台会将部分原文交给已配置的本地模型处理。{% endif %}</p>
 {% endif %}
-    <p><strong>链接导入</strong>提交 arXiv 链接时，ReadPetal 会用论文编号向 arXiv 请求 PDF，不会发送本机文件或学习设置。</p>
-    <p><strong>我的项目</strong>最近的生成结果暂存在当前页面，刷新或关闭后会清除。点击「保存项目」会在当前工作台的本机存储中保留原论文、各版 PDF、排版选项及学习内容（含使用过的释义）。项目不保存模型授权和自定义词表文件。可在「我的项目」中删除。清理应用数据也会移除本地项目，请单独下载重要文件。</p>
-    <p><strong>开源许可</strong>ReadPetal 0.3.0 · <a href="https://github.com/zengyi1001/ReadPetal/blob/v0.3.0/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0-only</a> · <a href="https://github.com/zengyi1001/ReadPetal/tree/v0.3.0" target="_blank" rel="noopener noreferrer">获取本版源码</a>。本软件按现状提供，不附带担保。</p>
-    <p><strong>临时保存</strong>预览结果在内存中保留 {{ preview_minutes }} 分钟。移除论文会请求清除预览，已下载的文件不受影响。{% if config.get("DSH_SOCKET") %}为避免重复调用，模型回复在本机内存中最多缓存 15 分钟。{% endif %}</p>
+    <p><strong>链接导入</strong>提交 arXiv 链接时，KnowFlip 会用论文编号向 arXiv 请求 PDF，不会发送本机文件或学习设置。分享文案在工作台所在设备解析，仅用链接访问相应平台及媒体来源。请只导入有权使用的公开内容。</p>
+    <p><strong>音视频</strong>优先读取可用字幕。没有字幕时尝试下载公开音轨，在运行 KnowFlip 的设备上离线转写，任务结束或取消后删除临时音频。转写可能有误，请核对原声。</p>
+    <p><strong>开源许可</strong>KnowFlip 0.4 开发版 · <a href="https://github.com/zengyi1001/KnowFlip/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0-only</a> · <a href="https://github.com/zengyi1001/KnowFlip/tree/main" target="_blank" rel="noopener noreferrer">获取本版源码</a>。本软件按现状提供，不附带担保。</p>
+    <p><strong>中文双人播客</strong>仅在主动生成时编稿。独立工作台使用本机模型。DSH 版会另行征求确认，向默认模型提供方发送标题、文字稿和改编稿，可能涉及全文并产生费用。两种模式都在本机合成声音。保存项目会同时保存对谈稿及音频。</p>
+    <p><strong>我的项目</strong>最近的生成结果暂存在当前页面，刷新或关闭后会清除。点击「保存项目」会在当前工作台的本机存储中保留原论文或文字稿、各版 PDF、排版选项及学习内容（含使用过的释义）。项目不保存模型授权和自定义词表文件。可在「我的项目」中删除。清理应用数据也会移除本地项目，请单独下载重要文件。</p>
+    <p><strong>临时保存</strong>预览结果在内存中保留 {{ preview_minutes }} 分钟。移除内容会请求清除预览，已下载的文件不受影响。{% if config.get("DSH_SOCKET") %}为避免重复调用，模型回复在本机内存中最多缓存 15 分钟。{% endif %}</p>
   </dialog>
   <dialog id="projects" aria-labelledby="projects-title">
     <button class="dismiss" aria-label="关闭我的项目"><span data-icon="close"></span></button>

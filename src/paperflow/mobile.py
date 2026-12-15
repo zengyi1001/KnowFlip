@@ -719,7 +719,7 @@ class MobilePDF:
             out.set_metadata(
                 {
                     "title": paper.title,
-                    "creator": "ReadPetal",
+                    "creator": "KnowFlip",
                     "subject": paper.source_hash,
                 }
             )
@@ -776,7 +776,7 @@ class _Typesetter:
             return
         self.page = self.out.new_page(width=WIDTH, height=HEIGHT)
         if len(self.pages) not in self.header_pages:
-            write(self.page, EDGE, 24, "ReadPetal", 9, ACCENT, True)
+            write(self.page, EDGE, 24, "KnowFlip", 9, ACCENT, True)
         label = (
             "模型改写 · 需核对"
             if self.rewritten

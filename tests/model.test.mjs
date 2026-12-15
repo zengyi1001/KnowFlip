@@ -131,3 +131,73 @@ test('structured DeepSeek calls bound reasoning to this call without changing th
   assert.deepEqual(reply.chapters,[])
   assert.equal(selected.reasoningEffort,'high')
 })
+
+test('media guides require explicit opt-in and cite timed text without sending source URLs', async t => {
+  const python = execFileSync('python', ['-c', 'import sys;print(sys.executable)']).toString().trim()
+  const calls = []
+  const host = context(batch => {
+    calls.push(batch)
+    return [
+      {type:'block-end',block:{type:'text',text:JSON.stringify({chapters:[{id:0,guide:{
+        topic:'这段讨论如何判断因果关系。',claim:'找到相关性之后还应当检查其他证据。',sources:[0],
+      }}]})}},
+      {type:'finish',reason:{kind:'stop'}},
+    ]
+  })
+  const backend = desktopService(python, () => host)
+  const proxy = createServer(backend.handler)
+  t.after(() => { proxy.close(); backend.dispose() })
+  await once(proxy.listen(0,'127.0.0.1'),'listening')
+  const url = 'http://127.0.0.1:' + proxy.address().port + '/readpetal/api/'
+  const source = {title:'证据与推理',url:'https://www.youtube.com/watch?v=ABCDEFGHIJK',
+    origin:'字幕',lines:[[65,'相关性不足以证明因果关系，还需要进一步的证据。']]}
+  const form = new FormData()
+  form.append('document',new Blob([JSON.stringify(source)],{type:'application/vnd.readpetal.transcript+json'}),'episode')
+  const generate = async headers => {
+    const r = await fetch(url+'convert?summaries=1',{method:'POST',headers,body:form})
+    const data = await r.json()
+    assert.equal(r.status,200,data.error)
+    return data
+  }
+  assert.equal((await generate({})).requires_model,true)
+  assert.equal(calls.length,0)
+  const granted = {'X-PaperFlow-AI':'f'.repeat(32)}
+  const data = await generate(granted)
+  assert.equal(data.model.summaries,1)
+  assert.equal(calls[0].media,source.title)
+  assert.ok(!JSON.stringify(calls).includes('youtube'))
+  const report = await (await fetch(url+'quality',{headers:{'X-Document':data.id}})).json()
+  assert.equal(report.study.evidence[0].time,'01:05')
+  assert.equal(report.study.evidence[0].text,source.lines[0][1])
+  await generate(granted)
+  assert.equal(calls.length,1)
+})
+
+test('duet bridge separates instructions from material and rejects unrelated output', async () => {
+  let seen
+  const host=context(batch=>{
+    seen=batch
+    return [{type:'block-end',block:{type:'text',text:'{"question":"问什么？","ids":[4,7],"extra":"hidden"}'}},
+      {type:'finish',reason:{kind:'stop'}}]
+  })
+  const input={duet:'plan',instruction:'选择两条相关的细节',material:{notes:['example']}}
+  const run=duet=>complete(host,selection,JSON.stringify({...input,duet}),new AbortController().signal)
+  assert.deepEqual(await run('plan'),{question:'问什么？',ids:[4,7]})
+  assert.deepEqual(seen,input.material)
+  await assert.rejects(run('review'))
+})
+
+test('duet plan and review carry independent direction metadata', async () => {
+  const direction = {genre:'综合',tone:'平实',sections:['轻松','严肃']}
+  const cues = [{id:1, cue:'sigh', boundary:1}]
+  const host = context(() => [
+    {type:'block-end',block:{type:'text',text:JSON.stringify({
+      question:'新旧生活', ids:['童年','维权'], direction, turns:[], cues, extra:'ignored'
+    })}},
+    {type:'finish',reason:{kind:'stop'}},
+  ])
+  const run = duet => complete(host,selection,JSON.stringify({duet,instruction:'判断基调',material:{}}),new AbortController().signal)
+  assert.deepEqual(await run('plan'), {question:'新旧生活',ids:['童年','维权'],direction})
+  assert.deepEqual(await run('review'), {title:undefined,turns:[],cues})
+  assert.deepEqual(await run('compose'), {title:undefined,turns:[]})
+})

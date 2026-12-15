@@ -244,6 +244,17 @@ function updateReader() {
   $('#compare-lower').hidden = true;
   $('#reader-error').hidden = true;
   if (meta) {
+    for (const [y,url,time] of meta.timestamps?.[page] || []) {
+      if (!url.startsWith('https://')) continue;
+      const link = el('a');
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.setAttribute('aria-label',time+' 打开原始单集');
+      link.style.top = (y-14)/528*100+'%';
+      link.style.height = 21/528*100+'%';
+      links.append(link);
+    }
     const offset = meta.pages - meta.appendix;
     const appendix = edition !== 'flashcards' && page > offset;
     const sheet = meta.detail_pages?.[page];
@@ -352,7 +363,7 @@ function showRows(limit=50) {
   const list=$('#library-list');
   const entries=[];
   const include=(label,render) => {if(label.toLowerCase().includes(filter)) entries.push(render);};
-  const cite = row => action((outputs.reading.appendix?'原文 ':'对应正文 · 原页 ') + row.page + ' 页',()=>original(row.page,row.reading_page));
+  const cite = row => row.time ? action(row.time+' · 查看文字稿',()=>jump('reading',row.reading_page)) : action((outputs.reading.appendix?'原文 ':'对应正文 · 原页 ') + row.page + ' 页',()=>original(row.page,row.reading_page));
   const suggestions=study.suggestions || [];
   const choosing=section==='cuts' && reviewing && suggestions.length>0;
   if ($('#restore')) $('#restore').hidden=section!=='cuts' || (!study.removed.length && !suggestions.length);
@@ -548,7 +559,7 @@ $('#restore')?.addEventListener('click', () => {
 function saveText(name,lines) {
   const link=el('a');
   link.href=URL.createObjectURL(new Blob([lines.join('\n')+'\n'],{type:'text/tab-separated-values;charset=utf-8'}));
-  link.download='ReadPetal-'+name+'.tsv';
+  link.download='KnowFlip-'+name+'.tsv';
   link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),30000);
 }

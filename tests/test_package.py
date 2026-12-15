@@ -36,7 +36,7 @@ class ReleaseTests(unittest.TestCase):
                     ]
                     self.assertIn(unquote(link.fragment), ids)
         for name in ("README.md", "docs/install.md"):
-            self.assertIn("github:zengyi1001/ReadPetal", (ROOT / name).read_text())
+            self.assertIn("github:zengyi1001/KnowFlip", (ROOT / name).read_text())
 
     def test_release_metadata(self):
         import tomllib
@@ -50,10 +50,9 @@ class ReleaseTests(unittest.TestCase):
         project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
         self.assertEqual(project["license"], "AGPL-3.0-only")
         self.assertIn("END OF TERMS AND CONDITIONS", (ROOT / "LICENSE").read_text())
+        ref = "main" if "-dev." in __version__ else f"v{__version__}"
         for name in ("NOTICE.md", "src/paperflow/templates/index.html"):
-            self.assertIn(
-                f"zengyi1001/ReadPetal/tree/v{__version__}", (ROOT / name).read_text()
-            )
+            self.assertIn(f"zengyi1001/KnowFlip/tree/{ref}", (ROOT / name).read_text())
 
     def test_desktop_tarball(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -40,7 +40,7 @@ def render_cards(cards):
                 accent = (0.03, 0.40, 0.35) if reveal else ACCENT
                 bg = (0.94, 0.98, 0.97) if reveal else (0.96, 0.95, 1)
                 page.draw_rect(page.rect, fill=bg, color=None)
-                write(page, EDGE, 32, "ReadPetal", 11, accent, True)
+                write(page, EDGE, 32, "KnowFlip", 11, accent, True)
                 write(
                     page, WIDTH - 88, 32, f"{n + 1:02} / {len(prepared):02}", 11, MUTED
                 )
@@ -89,6 +89,6 @@ def render_cards(cards):
         for i, rect, dest in links:
             doc[i].insert_link({"kind": pdf.LINK_GOTO, "page": dest, "from": rect})
         doc.set_toc(toc)
-        doc.set_metadata({"title": "ReadPetal 复习闪卡", "creator": "ReadPetal"})
+        doc.set_metadata({"title": "KnowFlip 复习闪卡", "creator": "KnowFlip"})
         doc.subset_fonts()
         return Artifact("application/pdf", doc.tobytes(garbage=3, deflate=True))

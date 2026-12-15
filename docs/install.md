@@ -1,6 +1,10 @@
-# 在 Mac 上安装 ReadPetal
+# 在 Mac 上安装 KnowFlip
 
 [返回首页](../README.md) · [第一篇论文](guide.md) · [隐私说明](privacy.md)
+
+## 从 ReadPetal 升级
+
+KnowFlip 沿用 `dsh-readpetal`、`/readpetal/` 与本机项目库。请先保存项目并下载重要成果。若已安装 ReadPetal，更新同一个插件即可，避免重复安装或清理应用数据。安装 `main` 会取得开发中的版本。旧的 v0.3.0 安装包和界面仍显示 ReadPetal。
 
 ## 从 DSH 添加插件
 
@@ -10,13 +14,13 @@
 2. 将下方地址粘贴到「包名或地址」。核对仓库所有者与插件名，再点击「安装」。
 
    ```text
-   github:zengyi1001/ReadPetal
+   github:zengyi1001/KnowFlip
    ```
 
 3. 在「已安装插件」找到 `dsh-readpetal`，点击「立即启用」。如果宿主提示重启，先保存工作并等进行中的任务结束。重启期间，其他已连接的插件可能短暂离线。
-4. 从侧边栏进入 ReadPetal。第一次打开请保持联网，看到双栏和单栏对照图后，拖入一份小 PDF 验证预览与下载。
+4. 从侧边栏进入 KnowFlip。第一次打开请保持联网，看到双栏和单栏对照图后，拖入一份小 PDF 验证预览与下载。
 
-**通过安装包安装**　从 [GitHub Releases](https://github.com/zengyi1001/ReadPetal/releases/latest) 下载 `dsh-readpetal-0.3.0.tgz`，可使用同一发布页的 `SHA256SUMS` 校验。 在第 2 步填入可信来源的 `.tgz` 文件完整路径。使用 GitHub 下载的源码 ZIP 时，先解压，再填入含根目录 `package.json` 的文件夹完整路径。通过文件夹安装后请保留该目录。
+**通过安装包安装**　从 [GitHub Releases](https://github.com/zengyi1001/KnowFlip/releases/tag/v0.3.0) 下载 `dsh-readpetal-0.3.0.tgz`，可使用同一发布页的 `SHA256SUMS` 校验。 在第 2 步填入可信来源的 `.tgz` 文件完整路径。使用 GitHub 下载的源码 ZIP 时，先解压，再填入含根目录 `package.json` 的文件夹完整路径。通过文件夹安装后请保留该目录。
 
 ## 首次启动
 

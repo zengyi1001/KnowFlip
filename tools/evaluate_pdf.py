@@ -1,4 +1,4 @@
-"""Independent Poppler audit for a ReadPetal conversion, without the production parser."""
+"""Independent Poppler audit for a KnowFlip conversion, without the production parser."""
 
 import argparse
 import hashlib

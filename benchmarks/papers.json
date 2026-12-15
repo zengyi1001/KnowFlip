@@ -1,0 +1,1024 @@
+[
+  {
+    "id": "gravity",
+    "split": "dev",
+    "language": "en",
+    "url": "https://arxiv.org/pdf/1602.03837",
+    "pages": 16,
+    "sha256": "e5e864c23d015b69be17e5b5d51b5b462d2829353a867513414b6728f54589c4",
+    "order": {
+      "1": [
+        "Schwarzschild published",
+        "previously been observed",
+        "binary pulsar system",
+        "Experiments to detect"
+      ],
+      "2": [
+        "properties of space-time",
+        "II. OBSERVATION",
+        "the coincident signal",
+        "three minutes"
+      ]
+    }
+  },
+  {
+    "id": "sentiment",
+    "split": "dev",
+    "language": "zh",
+    "url": "https://aclanthology.org/anthology-files/pdf/ccl/2023.ccl-1.25.pdf",
+    "pages": 12,
+    "sha256": "c78c0f8f80a91960ad9a3927260b598cdd77ccdb39199db038c5e3f61419dfbf",
+    "order": {
+      "1": [
+        "细粒度情感极性",
+        "外部解析器",
+        "共享参数",
+        "Macro-F1"
+      ]
+    }
+  },
+  {
+    "id": "geometry",
+    "split": "dev",
+    "language": "en",
+    "url": "https://arxiv.org/pdf/math/0211159",
+    "pages": 39,
+    "sha256": "945e278613c45ea1ab617b28c3095783d0e68958dc0546dfcfa9b42b9674fbe1",
+    "order": {
+      "1": [
+        "Introduction",
+        "Hamilton proved",
+        "eigenvalues",
+        "convergence results"
+      ]
+    }
+  },
+  {
+    "id": "corpus",
+    "split": "holdout",
+    "language": "zh",
+    "url": "https://aclanthology.org/2022.ccl-1.43.pdf",
+    "pages": 10,
+    "sha256": "9f87bc18a734a66412336899eb27db1f12d7cc67e9aec21a31e1fe8aa8318399",
+    "order": {
+      "1": [
+        "意见挖掘",
+        "舆情监控",
+        "语义隐匿性",
+        "构式表义比重",
+        "Wu Yinqing",
+        "Li Dejun",
+        "Abstract"
+      ]
+    }
+  },
+  {
+    "id": "supersymmetry",
+    "split": "holdout",
+    "language": "en",
+    "url": "https://arxiv.org/pdf/1904.04760",
+    "pages": 33,
+    "sha256": "962ae24966f1218d3fc2b358decb4208de9eeed7009ead5094668015f103631a",
+    "order": {
+      "1": [
+        "We investigate",
+        "point-splitting",
+        "As an example",
+        "Noether"
+      ]
+    }
+  },
+  {
+    "id": "datasheets",
+    "split": "validation",
+    "language": "en",
+    "url": "https://arxiv.org/pdf/1803.09010",
+    "pages": 18,
+    "sha256": "c7f595988ee2c109631d5173fdae37ff1774c68ec17add51bd012f2a6e8792d0",
+    "order": {
+      "1": [
+        "critical role",
+        "societal biases.",
+        "World Economic Forum",
+        "standardized process"
+      ]
+    },
+    "labels": [
+      {
+        "page": 1,
+        "start": 277,
+        "stop": 317,
+        "sha256": "607fefba829938827fab1de90f1dcaf3af61c48d24b3afb86a98de72d2043f77",
+        "action": "keep"
+      },
+      {
+        "page": 1,
+        "start": 825,
+        "stop": 902,
+        "sha256": "5c46f8e1c3adcc58a7dba98c15bb6cc8b6e2986b1ea7aa29b3061bc5fa01544f",
+        "action": "keep"
+      },
+      {
+        "page": 1,
+        "start": 1418,
+        "stop": 1537,
+        "sha256": "820b936c758fcbf2bba067ade6344d1da5106b3b22052be6bf4fab5846dc37b7",
+        "action": "keep"
+      },
+      {
+        "page": 1,
+        "start": 21,
+        "stop": 264,
+        "sha256": "15b501d0c717f1c4e5d507e285e13194105e122cef32819dd99961963527e06f",
+        "action": "keep"
+      },
+      {
+        "page": 1,
+        "start": 1795,
+        "stop": 2063,
+        "sha256": "3fb129537eadd33bdcf968e6aaf91592b5bba9cf38a04de70c97f1cc258c7a5a",
+        "action": "cut"
+      },
+      {
+        "page": 2,
+        "start": 433,
+        "stop": 526,
+        "sha256": "8ea01fe7a8a1e7a692437b0e65a4354a71e6c7f1ef172c08d07256971731a50d",
+        "action": "keep"
+      },
+      {
+        "page": 2,
+        "start": 526,
+        "stop": 690,
+        "sha256": "5f09527943866526a6739c00e5f33a1f5b56d7aa5c59ce04f8ad3ba135b71192",
+        "action": "cut"
+      },
+      {
+        "page": 2,
+        "start": 690,
+        "stop": 816,
+        "sha256": "5a7c5f57b37714d2c9da13a2232fff80fc8df0b182d59c8ecda99e217bb3f399",
+        "action": "keep"
+      },
+      {
+        "page": 4,
+        "start": 103,
+        "stop": 298,
+        "sha256": "967781d6194770e55dbb02fd04ba925d21e6fa7c34f7e0800f7d82ecf57b4f07",
+        "action": "keep"
+      }
+    ]
+  },
+  {
+    "id": "hypergraph",
+    "split": "validation",
+    "language": "en",
+    "url": "https://arxiv.org/pdf/1709.04011",
+    "pages": 19,
+    "sha256": "1767da2eb4367272ac58fc71777207c9daea21626891e8fc0fa73ae97aa4b3d6",
+    "order": {
+      "2": [
+        "locally signed graphic",
+        "cycle cover of",
+        "Chaiken in",
+        "activation classes"
+      ]
+    },
+    "labels": [
+      {
+        "page": 2,
+        "start": 735,
+        "stop": 820,
+        "sha256": "8b60869d97223bf10db005b00301e7e9dd321b1f5922e6729230e558a260036e",
+        "action": "keep"
+      },
+      {
+        "page": 2,
+        "start": 481,
+        "stop": 566,
+        "sha256": "f34ca97e096e106295faee2f260b0d70c8f681bc29320e233d66f4e0898a158f",
+        "action": "keep"
+      }
+    ],
+    "math_accents": 8
+  },
+  {
+    "id": "pytorch",
+    "split": "validation",
+    "language": "en",
+    "url": "https://arxiv.org/pdf/1912.01703",
+    "pages": 12,
+    "sha256": "b47fb010f6872701d6d3bdd8270497be700c9961e2ec2cac2b08a154a43d81f2",
+    "order": {
+      "2": [
+        "static dataflow",
+        "ease of debugging",
+        "dynamic tensor",
+        "Four major trends"
+      ]
+    },
+    "labels": [
+      {
+        "page": 2,
+        "start": 419,
+        "stop": 529,
+        "sha256": "31d377a285c4872b526498a75b3cc28450cc9c93d493a3bcdea031d93040b6f1",
+        "action": "keep"
+      },
+      {
+        "page": 2,
+        "start": 790,
+        "stop": 911,
+        "sha256": "2186119f94e45831ffed19b96dab9674483ef41b5865f53980e90830daa8b01f",
+        "action": "keep"
+      },
+      {
+        "page": 2,
+        "start": 1146,
+        "stop": 1267,
+        "sha256": "9469c63414388bf4a437d57cef6fd575ea445b0a611b70f13baa37f2d8d5f01e",
+        "action": "keep"
+      }
+    ]
+  },
+  {
+    "id": "markets",
+    "url": "https://arxiv.org/pdf/1806.07623",
+    "sha256": "85ecc607203f47ac51a844096a5cd5b4e19045f749b53b575081281208499d69",
+    "pages": 34,
+    "language": "en",
+    "split": "roadmap",
+    "order": {
+      "6": [
+        "Data and descriptive statistics",
+        "dynamic dependence",
+        "uncertainty levels",
+        "gold returns (Gr)"
+      ]
+    },
+    "labels": [
+      {
+        "action": "cut",
+        "page": 6,
+        "start": 1,
+        "stop": 44,
+        "sha256": "8371ac6ce76e8c984c88512317f66be48c68b512fcb12999aed151d8af210783"
+      },
+      {
+        "action": "cut",
+        "page": 6,
+        "start": 44,
+        "stop": 95,
+        "sha256": "b6a7bd542a7dd22a45ffd68052279bef915051406b4e1da553f0291e29014e85"
+      },
+      {
+        "action": "cut",
+        "page": 6,
+        "start": 95,
+        "stop": 152,
+        "sha256": "644f7f82b39b5e62b4e61dd34fc4e03c63f91bc4c981ca7f87501f06ed0df404"
+      },
+      {
+        "action": "cut",
+        "page": 6,
+        "start": 152,
+        "stop": 170,
+        "sha256": "5062a1030a8bb60a8d26a27afeecba309cbc58ca127091fecd203f83f814edd6"
+      },
+      {
+        "action": "keep",
+        "page": 6,
+        "start": 170,
+        "stop": 190,
+        "sha256": "b9512039061c6a5044d815d58c54bf6ee7f7210bddc7da52da1c4446e807d9a4"
+      },
+      {
+        "action": "keep",
+        "page": 6,
+        "start": 222,
+        "stop": 385,
+        "sha256": "5246efc3aec8afaa202e839cf14497f612421a0dda750a01ebd9b12894ee9464"
+      },
+      {
+        "action": "keep",
+        "page": 6,
+        "start": 385,
+        "stop": 434,
+        "sha256": "aed1c6233d2daa8e997ad13be1765bf9f2b9e8885a53a39c87f060cdf700d993"
+      }
+    ]
+  },
+  {
+    "id": "trade",
+    "url": "https://arxiv.org/pdf/0708.4359",
+    "sha256": "262ecc2572c34ec562b86fb38b84507f60df4a82b0b80fe2dc5f9426324220e7",
+    "pages": 8,
+    "language": "en",
+    "split": "roadmap",
+    "order": {
+      "3": [
+        "international trade.",
+        "organized as follows",
+        "Data and Network Statistics"
+      ]
+    },
+    "labels": [
+      {
+        "action": "cut",
+        "page": 3,
+        "start": 34,
+        "stop": 72,
+        "sha256": "4f09dd5b25608ad73be633364ad678fb156e0dc473ac09aff5efdbdb545863b2"
+      },
+      {
+        "action": "cut",
+        "page": 3,
+        "start": 72,
+        "stop": 128,
+        "sha256": "2d7b75b74304f9b3bf7a4a4cf60cbe3ef5c4808c96242be9991b17d45f85cb74"
+      },
+      {
+        "action": "cut",
+        "page": 3,
+        "start": 128,
+        "stop": 160,
+        "sha256": "a392770346c76ce4c40b77d3fbd22e14d6cd3127ee4bc766b4dfa8db7da732f7"
+      },
+      {
+        "action": "cut",
+        "page": 3,
+        "start": 160,
+        "stop": 186,
+        "sha256": "c28b9195995f1a6eb3f0c3a243e097c1c8e00571918e145ab5090423d97d1680"
+      },
+      {
+        "action": "keep",
+        "page": 3,
+        "start": 0,
+        "stop": 34,
+        "sha256": "edf8f730b13d3c25444bf506aef2ef62a56e08166eda42f54b889e7074f62f7d"
+      },
+      {
+        "action": "keep",
+        "page": 3,
+        "start": 186,
+        "stop": 211,
+        "sha256": "92dac9cb3492b48c602f7bdbf467d16ef3edb30b694df3bbf42d110f43762291"
+      }
+    ]
+  },
+  {
+    "id": "method",
+    "url": "https://arxiv.org/pdf/1609.08012",
+    "sha256": "d3f0444f18d9798e8e1d0da2bf98fc0b92c6d16b37c7063b3153d4049c105c55",
+    "pages": 15,
+    "language": "en",
+    "split": "roadmap",
+    "order": {
+      "4": [
+        "LSST [38]",
+        "organized as follows",
+        "dipolar anisotropy"
+      ]
+    },
+    "labels": [
+      {
+        "action": "cut",
+        "page": 4,
+        "start": 18,
+        "stop": 47,
+        "sha256": "4ad4f8d7d68910ef876b037d70579b38f61c78efc86788f32d0849d921dbd7fa"
+      },
+      {
+        "action": "cut",
+        "page": 4,
+        "start": 47,
+        "stop": 118,
+        "sha256": "019e12d9b3d54d1c80e3cf4afc26b10d2291fd9d772a4b90bd893b1f1a61081a"
+      },
+      {
+        "action": "keep",
+        "page": 4,
+        "start": 118,
+        "stop": 231,
+        "sha256": "7625ecd7979bafe681b916bf50d428bbf78f5cc30c01b5cec5fc82531edc90ab"
+      },
+      {
+        "action": "keep",
+        "page": 4,
+        "start": 231,
+        "stop": 309,
+        "sha256": "1055e21e34d850b96fc5850fd46ba6790bdaf297878997dd3ededc8a27c89ffc"
+      },
+      {
+        "action": "cut",
+        "page": 4,
+        "start": 309,
+        "stop": 342,
+        "sha256": "5698e8d867a662c884ef2830ebd97f9831c44a3d986fbac95c445112469d47e5"
+      },
+      {
+        "action": "keep",
+        "page": 4,
+        "start": 0,
+        "stop": 18,
+        "sha256": "44d86507b0a086d92e40f113c911553a181f88fa2081882853366d621b1ac71a"
+      },
+      {
+        "action": "keep",
+        "page": 4,
+        "start": 342,
+        "stop": 349,
+        "sha256": "20f3c6d73b26d9ed3b9913e11852de5808d5c6dcecca3572f6f071c0a0ffeb70"
+      }
+    ]
+  },
+  {
+    "id": "time",
+    "url": "https://arxiv.org/pdf/1009.4262",
+    "sha256": "5e98648a1cf828bdde58cc2206d748d1639b3d16d596ed9b0399fa5a6a9cc781",
+    "pages": 15,
+    "language": "en",
+    "split": "roadmap-test",
+    "order": {
+      "2": [
+        "running sensors",
+        "A sensor radio",
+        "Section 3 Creol",
+        "An example is shown"
+      ]
+    },
+    "labels": [
+      {
+        "action": "keep",
+        "page": 2,
+        "start": 135,
+        "stop": 225,
+        "sha256": "afa29f6f9e1ea4a482120163fc09460bf86571a84aefbded4238ce3fac490fb7"
+      },
+      {
+        "action": "cut",
+        "page": 2,
+        "start": 1817,
+        "stop": 1888,
+        "sha256": "b3463115964509d513ed9a8f0ed8641f6e4692d1458056af5dfa78822c815ffa"
+      },
+      {
+        "action": "keep",
+        "page": 2,
+        "start": 1888,
+        "stop": 1922,
+        "sha256": "cc4cfb113db3f90c57eb626055a2835e87d8fcaa6771a5cb4ae75139ebf83345"
+      },
+      {
+        "action": "keep",
+        "page": 2,
+        "start": 1922,
+        "stop": 1957,
+        "sha256": "44fe09184020d57afc98ddec917703f3712501bb62b8291f7c2b2d8fcd8d163a"
+      },
+      {
+        "action": "cut",
+        "page": 2,
+        "start": 1957,
+        "stop": 1984,
+        "sha256": "0f0c1ec496f820cae87777882bcd3b5748f31bfd64e1024420ae7e75d8fe8bb1"
+      },
+      {
+        "action": "keep",
+        "page": 2,
+        "start": 1984,
+        "stop": 2039,
+        "sha256": "e5b1da2b9dc6bd2241bcb68c5135da95db11f85146e0e612f40f9e94486cd4c0"
+      },
+      {
+        "action": "cut",
+        "page": 2,
+        "start": 2039,
+        "stop": 2065,
+        "sha256": "041c24b052b18308d01737edac7f40fbf0a2e3c4325cc36d312d1b31ce8b9327"
+      }
+    ]
+  },
+  {
+    "id": "traffic",
+    "url": "https://arxiv.org/pdf/2103.08323",
+    "sha256": "05826ed6dc4d2fc99c672cd7199e9c35cd9ba1a0ca7a1a5b9982aa7ffc9f4116",
+    "pages": 14,
+    "language": "en",
+    "split": "roadmap-test",
+    "order": {
+      "2": [
+        "performed on two real world datasets",
+        "Section II discusses",
+        "Experiments are presented",
+        "an agenda for future work"
+      ]
+    },
+    "labels": [
+      {
+        "action": "keep",
+        "page": 2,
+        "start": 116,
+        "stop": 214,
+        "sha256": "f73cf65c19ce01ddd3b6c937b24709ecb221bc15f5b95bf42bf1a17fc9d7becb"
+      },
+      {
+        "action": "cut",
+        "page": 2,
+        "start": 214,
+        "stop": 291,
+        "sha256": "e634fa10bdfbb2a6814a932e923790f95f5e46faf7acac81ef55db18a7465b79"
+      },
+      {
+        "action": "keep",
+        "page": 2,
+        "start": 291,
+        "stop": 362,
+        "sha256": "37e9fe65d521ec6805dd1ce64a2b4e1c34e8c0f1dd8fbb15fe0163ed5d014899"
+      },
+      {
+        "action": "cut",
+        "page": 2,
+        "start": 439,
+        "stop": 473,
+        "sha256": "a42a51c65fe2ecc5ea35d74e153154887da558c9ecf5d619ce2543a66dbeeb19"
+      },
+      {
+        "action": "keep",
+        "page": 2,
+        "start": 473,
+        "stop": 537,
+        "sha256": "0227326352ffa03ad4930007b90380e25bebd507d4eca988d3142131c552f08f"
+      }
+    ]
+  },
+  {
+    "id": "residual",
+    "split": "vision",
+    "language": "en",
+    "url": "https://arxiv.org/pdf/1512.03385",
+    "sha256": "1e0651b6810ecba34a3dbc5b5b0209226f889004607c1f203540a48d64e5a93a",
+    "pages": 12,
+    "labels": [
+      {
+        "action": "keep",
+        "page": 3,
+        "start": 1809,
+        "stop": 1856,
+        "sha256": "2f11a04dfe98e49b3d7ca48a40b8a49cbf9c202f685d3ccd96760c43a78c704b"
+      },
+      {
+        "action": "keep",
+        "page": 3,
+        "start": 1856,
+        "stop": 1885,
+        "sha256": "4a22e029394e3f7eb723448796af884319c4e967b97412107b69c0a7d5009010"
+      },
+      {
+        "action": "keep",
+        "page": 3,
+        "start": 1885,
+        "stop": 1939,
+        "sha256": "63c21492c22928137b2d27ffac280857a36146e8103c1a9708a7496cfa648d06"
+      },
+      {
+        "action": "keep",
+        "page": 3,
+        "start": 2246,
+        "stop": 2317,
+        "sha256": "4e6350015fe8d4eeac15ec3b29e3f90a03d255a8e59db1768a85a39a486d30a1"
+      },
+      {
+        "action": "keep",
+        "page": 4,
+        "start": 3212,
+        "stop": 3280,
+        "sha256": "d2a439dd749524340675226c9985694a80c8bd16e098e1be2a83d2bb4c53e425"
+      },
+      {
+        "action": "keep",
+        "page": 4,
+        "start": 3280,
+        "stop": 3318,
+        "sha256": "88b44929343e09a32a7f5c51a003c063457e08f326e85960761a233619f26222"
+      },
+      {
+        "action": "keep",
+        "page": 4,
+        "start": 3332,
+        "stop": 3376,
+        "sha256": "7f2282842bf8d4a3035c91d2bb2ab2703fb2cbfea75cb82630f627fb58b3e2de"
+      },
+      {
+        "action": "keep",
+        "page": 4,
+        "start": 3376,
+        "stop": 3413,
+        "sha256": "393edfa8e1fad7ccede2a6541538bdb7d8cf1522ef0681da5b3078ae38a97146"
+      },
+      {
+        "action": "keep",
+        "page": 4,
+        "start": 3413,
+        "stop": 3449,
+        "sha256": "ed2dd1d83918d65b1d5d389ee412814d4d00610cb793a95ef208f2bd649527fc"
+      },
+      {
+        "action": "keep",
+        "page": 4,
+        "start": 3484,
+        "stop": 3592,
+        "sha256": "eb05ad8f87c78b0d45e6b0615b2f452ab3558bf822085c1499dc0cff1bf3c557"
+      }
+    ],
+    "order": {
+      "3": [
+        "Identity Mapping by Shortcuts",
+        "every few stacked layers",
+        "a building block defined as",
+        "shortcut connection and element-wise addition"
+      ],
+      "4": [
+        "ImageNet Classification",
+        "100k test images",
+        "top-1 and top-5",
+        "higher validation error"
+      ]
+    },
+    "review_labels": [
+      {
+        "action": "keep",
+        "page": 8,
+        "start": 3617,
+        "stop": 3644,
+        "sha256": "ad067cff52459bcf47d1346a07bafb2a48ef8a8a52c865d8d2febc08c7304553"
+      },
+      {
+        "action": "keep",
+        "page": 8,
+        "start": 3166,
+        "stop": 3278,
+        "sha256": "2a55de7c992827d794978cd98b5b76255481fe845e2dd4460a08baf954be9a6f"
+      }
+    ]
+  },
+  {
+    "id": "vgg",
+    "split": "vision",
+    "language": "en",
+    "url": "https://arxiv.org/pdf/1409.1556",
+    "sha256": "83728f9efc21081792902b4c17a4657022d1e4a92ec81655c2427f4ef0755e50",
+    "pages": 14,
+    "labels": [
+      {
+        "action": "cut",
+        "page": 1,
+        "start": 2992,
+        "stop": 3030,
+        "sha256": "2469ce4544b0ad8d6990530c517e4422c656414d0638c5508c7f3c8402891b3a"
+      },
+      {
+        "action": "cut",
+        "page": 1,
+        "start": 3030,
+        "stop": 3074,
+        "sha256": "74d2f67cfab3da44da254cb0424d669ced03fd375324640393be1d06b9cc2c65"
+      },
+      {
+        "action": "cut",
+        "page": 7,
+        "start": 1622,
+        "stop": 1684,
+        "sha256": "5f097a5f04942b859c237df03ba2dac65faac35294dfd75cadb1ea727f512df4"
+      },
+      {
+        "action": "keep",
+        "page": 7,
+        "start": 1712,
+        "stop": 1786,
+        "sha256": "a712e0e9347bbdcf264a820545e5bea3d47d1d23301bda70e2d8998f81bf7599"
+      },
+      {
+        "action": "keep",
+        "page": 7,
+        "start": 1786,
+        "stop": 1954,
+        "sha256": "b2bcb25dd5e802405dd36b1e67735183b6bd48606fed2005c6d594c5b0cf999e"
+      },
+      {
+        "action": "keep",
+        "page": 7,
+        "start": 1954,
+        "stop": 1981,
+        "sha256": "f2c8a6032d2465e8fcbb2172cd80587763eeba41f0d5bdd44161d20e81546f39"
+      },
+      {
+        "action": "keep",
+        "page": 7,
+        "start": 1981,
+        "stop": 2137,
+        "sha256": "6fd754a717424b2a593f870b622ce5cef358501da937401e53c63df18e6b6bf6"
+      },
+      {
+        "action": "keep",
+        "page": 7,
+        "start": 2137,
+        "stop": 2191,
+        "sha256": "31c82229b908b39365403361dfeb59441ec95f64b7b0c0016a8a4db425a31d3f"
+      },
+      {
+        "action": "keep",
+        "page": 7,
+        "start": 2191,
+        "stop": 2394,
+        "sha256": "ddea2e2b898430b1faced6ad4d09a520fcab5f7abcd6ff92520223575c2b1c3a"
+      },
+      {
+        "action": "keep",
+        "page": 7,
+        "start": 2394,
+        "stop": 2469,
+        "sha256": "4582e2bc6bb6fd8012cbccead2a08f2d346916788d97981288b685591f884286"
+      }
+    ],
+    "order": {
+      "1": [
+        "linear SVM",
+        "facilitate further research",
+        "organised as follows",
+        "our ConvNet configurations"
+      ],
+      "7": [
+        "CONVNET FUSION",
+        "soft-max class posteriors",
+        "due to complementarity of the models",
+        "7.3% ILSVRC",
+        "combined dense and multi-crop evaluation"
+      ]
+    }
+  },
+  {
+    "id": "patches",
+    "split": "layout",
+    "language": "en",
+    "url": "https://arxiv.org/pdf/2010.11929",
+    "sha256": "8ce7b83971a14508ca711a27c875c9b6914c4f6767cf3150fb1ca6c07aa056d6",
+    "pages": 22,
+    "labels": [
+      {
+        "action": "keep",
+        "page": 9,
+        "start": 1168,
+        "stop": 1235,
+        "sha256": "27cb1d6b8ed2091046b7d7a4ffe1fc1e7fa570c73660bcc439280e5b448014f4"
+      },
+      {
+        "action": "keep",
+        "page": 9,
+        "start": 1235,
+        "stop": 1390,
+        "sha256": "6bc3c7005fd721bdc260ba72f7a303e81bd81d68ee9cbde65b1e346a5103e301"
+      },
+      {
+        "action": "keep",
+        "page": 9,
+        "start": 1390,
+        "stop": 1489,
+        "sha256": "bb6f8a4c714902455a45887e49998545f44a5c9d14a95754fbec050a556b78f3"
+      },
+      {
+        "action": "keep",
+        "page": 9,
+        "start": 1489,
+        "stop": 1584,
+        "sha256": "023f7a77763736b0d37b233249933ff714b3be1ac409c3bfbab9300b9f0f7025"
+      },
+      {
+        "action": "keep",
+        "page": 9,
+        "start": 1584,
+        "stop": 1710,
+        "sha256": "48f5d1d414101ec82f88ad46708c353fae848caca76434f902add4368ae761fe"
+      },
+      {
+        "action": "cut",
+        "page": 9,
+        "start": 1710,
+        "stop": 1770,
+        "sha256": "503b4b7f77c9e11e16d019341cca81a98e623b7880358f524091345f5fbfef14"
+      },
+      {
+        "action": "keep",
+        "page": 9,
+        "start": 1770,
+        "stop": 1843,
+        "sha256": "254329b0e6af966b8612b86ea08c0c61199cdec7e16e833d989f78a202bb26e8"
+      },
+      {
+        "action": "keep",
+        "page": 9,
+        "start": 1843,
+        "stop": 1923,
+        "sha256": "e472b4e4a08f9d452f8dbcee9173f63e9eb54edae5668014728f5d117ccf1f8a"
+      },
+      {
+        "action": "keep",
+        "page": 9,
+        "start": 1923,
+        "stop": 1995,
+        "sha256": "ac77d7603f2ad32abeea886db87aa3c8b1e33238ec4da73cdd08aa25bc83febd"
+      },
+      {
+        "action": "keep",
+        "page": 9,
+        "start": 1995,
+        "stop": 2145,
+        "sha256": "b183a07bdeec2e324993199f7d518fbd484325cf2a1bb3475988234049038813"
+      },
+      {
+        "action": "keep",
+        "page": 9,
+        "start": 2145,
+        "stop": 2209,
+        "sha256": "6ce0a39154398ec89169c73022c67ab62c6eb6e7f0314519bbe313ac80c4cbf6"
+      }
+    ],
+    "header_sha256": "85872f326a8bcb0c77b05ee527664a15232948125f691d1920a1e1cfec917565",
+    "order": {
+      "9": [
+        "initial patch extraction",
+        "detection and segmentation",
+        "further scaling"
+      ]
+    },
+    "review_labels": [
+      {
+        "action": "cut",
+        "page": 3,
+        "start": 880,
+        "stop": 920,
+        "sha256": "903e4f122857c45c794381a8bc959f4de70db560904a4477d9f4d5f5221e139d"
+      },
+      {
+        "action": "keep",
+        "page": 3,
+        "start": 920,
+        "stop": 986,
+        "sha256": "098d5e711a45fda3c7729de9c54c6afafb889ed97c092928d4ca7c7206470d7b"
+      },
+      {
+        "action": "keep",
+        "page": 9,
+        "start": 1000,
+        "stop": 1036,
+        "sha256": "6f96d686d53f306e83ce49812039bed3dfdd0e8010f20488c8ece373ebaece86"
+      },
+      {
+        "action": "keep",
+        "page": 5,
+        "start": 1925,
+        "stop": 1989,
+        "sha256": "b84c7a01f45f94d4c8d9a1e653b8c95a083eb6ad5dfaae25b2ccafd990a2e329"
+      },
+      {
+        "action": "keep",
+        "page": 8,
+        "start": 2228,
+        "stop": 2301,
+        "sha256": "09b245b9a0c7b0fa418971eeec8622447154d9c5c6c7b96905f647aece56c486"
+      }
+    ]
+  },
+  {
+    "id": "norm",
+    "split": "layout",
+    "language": "en",
+    "url": "https://arxiv.org/pdf/1607.06450",
+    "sha256": "c464f839fb8d59f7fde92f9b4caa67c2d1f2f196b88f93fb60502249df0aaef7",
+    "pages": 14,
+    "labels": [
+      {
+        "action": "keep",
+        "page": 10,
+        "start": 2228,
+        "stop": 2308,
+        "sha256": "4c08a7b2a9b2df21e2b53ed19a8f0c9689cf1477f9516e3c9e460c9235fbe621"
+      },
+      {
+        "action": "keep",
+        "page": 10,
+        "start": 2308,
+        "stop": 2438,
+        "sha256": "b56c5a69ebb87552bdd6afb623c03381af3913bc8f9ff6f78200f910d80987cb"
+      },
+      {
+        "action": "keep",
+        "page": 10,
+        "start": 2438,
+        "stop": 2523,
+        "sha256": "b8908e682b5c5ae812e30b8158089d13fb361e6251bbce9103de8acc73f0ba1d"
+      },
+      {
+        "action": "keep",
+        "page": 10,
+        "start": 2523,
+        "stop": 2652,
+        "sha256": "655c2ec7af0cb2fda160700bebafe26217f1d3fb7bdfc59c1b8bb67ec4046002"
+      }
+    ],
+    "order": {
+      "10": [
+        "invariance properties",
+        "per training-case",
+        "especially for long sequences"
+      ]
+    },
+    "review_labels": [
+      {
+        "action": "keep",
+        "page": 7,
+        "start": 730,
+        "stop": 812,
+        "sha256": "86442fb450be752571349135519aa0e7f4a064b03cbf62f691b40407d13980d4"
+      },
+      {
+        "action": "keep",
+        "page": 3,
+        "start": 2543,
+        "stop": 2661,
+        "sha256": "95593df6f76b1929c912aa37a2755895793b0613dc14956c736e4fb0d5dcaf61"
+      }
+    ]
+  },
+  {
+    "id": "adam",
+    "split": "layout",
+    "language": "en",
+    "url": "https://arxiv.org/pdf/1412.6980",
+    "sha256": "eab9c73ae2ceda884b94830bda99312254bac4806f6c9f045cbab90721ecda31",
+    "pages": 15,
+    "labels": [
+      {
+        "action": "keep",
+        "page": 8,
+        "start": 1176,
+        "stop": 1312,
+        "sha256": "fd225127a39d3b3d07092b1bb05411c34cbc0d087abd53a94550d5a2d1af951f"
+      },
+      {
+        "action": "keep",
+        "page": 8,
+        "start": 1312,
+        "stop": 1500,
+        "sha256": "6f81ecc3827acd472541ffc7df0871377fd9f84c81106a8ebf5fc1a80f716c64"
+      },
+      {
+        "action": "keep",
+        "page": 8,
+        "start": 1500,
+        "stop": 1583,
+        "sha256": "b88dc962d2800e77f62870e211eaf140fded91a57050b92820ba33a0b651cdd1"
+      }
+    ],
+    "header_sha256": "0cc10284a4848a6bad5d4050b5b9b7ba198d1321ae11de66c191079b358d43d8",
+    "order": {
+      "8": [
+        "instabilities in training",
+        "hidden units specialize",
+        "regardless of hyper-parameter setting"
+      ]
+    },
+    "review_labels": [
+      {
+        "action": "cut",
+        "page": 2,
+        "start": 2612,
+        "stop": 2638,
+        "sha256": "337a981052c523f3cdd441a5a0fc085b699299f4365a511b003f7a234879a824"
+      },
+      {
+        "action": "keep",
+        "page": 2,
+        "start": 2505,
+        "stop": 2612,
+        "sha256": "fc8f37accf23724b3571f6e087bc14d3df1885ef3811bac153ad4aabc85eb21a"
+      },
+      {
+        "action": "keep",
+        "page": 2,
+        "start": 1459,
+        "stop": 1513,
+        "sha256": "c9431f4150447fd0171b7daaffd7c28cfc017df41b2d6be2bd6ada92bac47e15"
+      },
+      {
+        "action": "keep",
+        "page": 3,
+        "start": 1681,
+        "stop": 1749,
+        "sha256": "7b8ab2ce35c2d07a71f8efd71fe582e372630803dafe2af074f125939e8bea7e"
+      }
+    ],
+    "math_accents": 76
+  }
+]

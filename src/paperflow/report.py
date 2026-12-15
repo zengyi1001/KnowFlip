@@ -82,7 +82,7 @@ def html_report(report):
         """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
-<title>ReadPetal 质量报告</title><style>
+<title>KnowFlip 质量报告</title><style>
 body{font:16px/1.7 system-ui;color:#202136;background:#f6f7fb;margin:0}
 main{max-width:790px;margin:auto;padding:32px 18px;overflow-wrap:anywhere}
 header{color:#4934d4;font-weight:700}h1{font-size:1.6rem}h2{font-size:1.12rem;margin:26px 0 8px}
@@ -97,7 +97,7 @@ nav a{display:inline-flex;align-items:center;min-height:44px}
 small,code{display:block;font-size:.82rem;color:#53586d}article{margin:16px 0}
 p{margin:5px 0 12px}a{color:#4934d4;margin-right:16px}nav{display:flex;flex-wrap:wrap}
 @media print{details>*,details::details-content{display:block;content-visibility:visible}body{background:white}}
-</style></head><body><main><header>ReadPetal / 质量报告</header>""",
+</style></head><body><main><header>KnowFlip / 质量报告</header>""",
         f"<h1>{status}</h1><p>{intro}</p><dl>{edition_list}</dl>",
         f'<small>{escape(report["scope"])}</small><nav><a href="#review">待核对</a><a href="#evidence">选句依据</a>{cut_link}<a href="#files">文件校验</a></nav>',
         '<h2 id="review">待核对</h2><section>',

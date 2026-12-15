@@ -25,3 +25,7 @@
 | 桌面插件 | 入口加载、请求转发、引擎启动与退出、包文件检查 | 不同芯片、宿主版本和网络环境 |
 
 测试使用合成材料与模拟回复。自动测试通过数量不能换算成真实论文的保真率或模型准确率。
+
+## 从节目到文字稿与中文播客
+
+[链接识别](../src/paperflow/share.py)提取公开链接，[导入任务](../src/paperflow/import_jobs.py)在子进程内获取字幕或调用本机转写。时间标记随文字稿进入阅读版。[整期编排](../src/paperflow/episode.py)和[脚本复核](../src/paperflow/episode_editor.py)处理原文依据，[语气控制](../src/paperflow/direction.py)向[本机合成](../src/paperflow/soulx.py)提供表演提示。修改已生成的台词可以跳过编稿直接重配音。参见[运行条件](media.md)。

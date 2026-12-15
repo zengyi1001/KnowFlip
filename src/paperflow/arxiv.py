@@ -57,7 +57,7 @@ def download(link):
     conn = HTTPSConnection("arxiv.org", timeout=12)
     try:
         conn.request(
-            "GET", "/pdf/" + identifier, headers={"User-Agent": "ReadPetal/0.3"}
+            "GET", "/pdf/" + identifier, headers={"User-Agent": "KnowFlip/0.3"}
         )
         with conn.getresponse() as response:
             return identifier.replace("/", "-") + ".pdf", _read_pdf(response, deadline)

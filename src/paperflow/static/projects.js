@@ -74,6 +74,9 @@ async function trackOutput(data) {
   if (data.restored) return;
   const original = file;
   const settings = Object.fromEntries(new FormData(options));
+  // The transcript form hides PDF-only controls. Leave their defaults intact
+  // when a saved transcript is opened and then removed.
+  if (isTranscript(original) && options.elements.originals.checked) settings.originals='on';
   const prefs = {depth:profile.depth,words:profile.words};
   const {editions,counts,quality,model,requires_model} = data;
   const id = Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
@@ -88,6 +91,7 @@ async function trackOutput(data) {
     const payload = {original,settings,prefs,outputs:Object.fromEntries(copies),
       data:{editions,counts,quality,model,requires_model,report}};
     data.project = {info,payload};
+    if (result===data && currentDuet) includeDuet(data.project,currentDuet);
     remember(data.project);
     if (result===data) updateSave();
     if (projectsDialog.open) listProjects();
@@ -105,7 +109,7 @@ async function saveRecord(record) {
   try {
     const {original} = record.payload;
     // Snapshot the bytes, not a reference to the user's mutable file on disk.
-    const source = new File([await original.arrayBuffer()], original.name, {type:'application/pdf'});
+    const source = new File([await original.arrayBuffer()], original.name, {type:original.type});
     await stored('save',record.info.id,{info:record.info,payload:{...record.payload,original:source}});
     record.saved = true;
     if (record===result?.project) saveStatus('已保存到「我的项目」，可在此设备重新打开。');
@@ -156,6 +160,7 @@ function projectRow(info,saved) {
   const row = el('article');
   const stamp = new Date(info.created).toLocaleString('zh-CN',{hour12:false});
   const summary = [saved?'已保存':'临时',stamp,info.archive?'已收录的 PDF':info.editions.reading+' 页'];
+  if (info.duet) summary.push('中文双人播客');
   if (info.overview) summary.push('全文导读');
   if (info.guides) summary.push(info.guides+' 章导读');
   if (info.editions.flashcards) summary.push(info.editions.flashcards/2+' 张闪卡');
@@ -179,6 +184,7 @@ function projectRow(info,saved) {
   for (const key of Object.keys(info.editions)) {
     buttons.append(action('下载'+names[key],run(record=>savePdf(record.payload.outputs[key],info.name,key))));
   }
+  if (info.duet) buttons.append(action('下载 MP3',run(record=>downloadDuet(record.payload.duet))));
   if (!saved) buttons.append(action('保存项目',run(saveRecord)));
   const remove=action('删除',()=>{
     const confirm=action('确认删除',async()=>{

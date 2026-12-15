@@ -10,7 +10,7 @@ export const inject = ['webServer']
 const mount = '/readpetal'
 
 export function handlerFor(socketPath, bridge) {
-  if (!socketPath || !isAbsolute(socketPath)) throw new Error('请通过 tools/dsh_local.py 启动 ReadPetal')
+  if (!socketPath || !isAbsolute(socketPath)) throw new Error('请通过 tools/dsh_local.py 启动 KnowFlip')
   return (req, res) => {
     const url = new URL(req.url, 'http://localhost')
     if (url.pathname === mount) {
@@ -28,7 +28,7 @@ export function handlerFor(socketPath, bridge) {
         res.writeHead(204).end()
         return
       }
-      if (req.method === 'POST' && url.pathname === mount + '/api/convert') bridge.allow(key)
+      if (req.method === 'POST' && (url.pathname === mount + '/api/convert' || url.pathname === mount + '/api/duet')) bridge.allow(key)
     }
     // Preserve DSH's default route admission. Only forward document and model headers.
     const headers = { host: 'localhost' }
@@ -51,7 +51,7 @@ export function handlerFor(socketPath, bridge) {
     upstream.on('error', () => {
       if (res.headersSent || res.destroyed) return res.destroy()
       res.writeHead(502, { 'content-type': 'application/json; charset=utf-8' })
-      res.end(JSON.stringify({ error: 'ReadPetal 本地服务不可用，请重新启动专用实例。' }))
+      res.end(JSON.stringify({ error: 'KnowFlip 本地服务不可用，请重新启动专用实例。' }))
     })
     res.on('close', () => upstream.destroy())
     req.pipe(upstream)
@@ -82,7 +82,7 @@ export function desktopService(python, getContext) {
   const command = engine(python)
   let child, ready, disposed = false
   function start() {
-    if (disposed) return Promise.reject(new Error('ReadPetal closed'))
+    if (disposed) return Promise.reject(new Error('KnowFlip closed'))
     if (ready) return ready
     const worker = spawn(command.python, command.args, {
       cwd: '/tmp', stdio: ['pipe', 'pipe', 'ignore'],
@@ -124,7 +124,7 @@ export function desktopService(python, getContext) {
       try {
         const forward = await start()
         if (res.destroyed) return
-        if (disposed) throw new Error('ReadPetal closed')
+        if (disposed) throw new Error('KnowFlip closed')
         return forward(req, res)
       } catch (error) {
         if (res.destroyed || res.headersSent) return

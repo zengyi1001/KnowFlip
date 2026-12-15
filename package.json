@@ -1,10 +1,10 @@
 {
   "name": "dsh-readpetal",
-  "version": "0.3.0",
+  "version": "0.4.0-dev.1",
   "private": true,
   "license": "AGPL-3.0-only",
-  "repository": "github:zengyi1001/ReadPetal",
-  "description": "把论文重排成手机阅读版，使用 DSH 默认模型生成中文导读、生词释义和知识闪卡。",
+  "repository": "github:zengyi1001/KnowFlip",
+  "description": "KnowFlip · 将论文与音视频整理成手机阅读版，生成中文导读与知识闪卡。",
   "type": "module",
   "main": "integrations/dsh/index.js",
   "engines": {

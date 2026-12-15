@@ -16,10 +16,10 @@ window.__ModuleLoader__.load({
       const errors = {
         runtime: '未找到兼容的排版引擎。请确认使用的是 Mac 版 DSH 0.3，并检查桌面版是否安装完整。',
         dependencies: '排版组件安装失败。请检查网络能否访问 GitHub 和 PyPI，并确认磁盘空间充足后重试。',
-        error: 'ReadPetal 暂时无法启动。请重新加载，若仍失败请检查插件安装状态。',
+        error: 'KnowFlip 暂时无法启动。请重新加载，若仍失败请检查插件安装状态。',
       }
       return h('section', {
-        'aria-label': 'ReadPetal',
+        'aria-label': 'KnowFlip',
         style: { height: '100%', width: '100%', minWidth: 0, minHeight: 0, flex: 1, display: 'grid', gridTemplateRows: 'minmax(0, 1fr)' },
       },
       errors[state] ? h('div', { style: { placeSelf: 'center', textAlign: 'center', padding: 24, lineHeight: 1.7, maxWidth: '32em' } },
@@ -27,7 +27,7 @@ window.__ModuleLoader__.load({
         h('button', { type: 'button', style: { minHeight: 44, padding: '0 20px', cursor: 'pointer', border: '1px solid currentColor', borderRadius: 8 },
           onClick() { retry(attempt + 1); setState('loading') } }, '重新加载')) :
         h('iframe', {
-          key: attempt, title: 'ReadPetal 论文工作台', src: '/readpetal/',
+          key: attempt, title: 'KnowFlip 论文工作台', src: '/readpetal/',
           style: { border: 0, height: '100%', width: '100%', gridArea: '1 / 1', minHeight: 0 },
           onLoad(event) {
             try {
@@ -40,12 +40,12 @@ window.__ModuleLoader__.load({
         }),
       state === 'loading' && h('span', { role: 'status', 'aria-live': 'polite',
         style: { gridArea: '1 / 1', placeSelf: 'center', zIndex: 1, padding: 24, textAlign: 'center', lineHeight: 1.7 } },
-        '正在打开 ReadPetal…', h('br'), '首次使用会从 GitHub 和 PyPI 下载排版组件，请保持联网。'))
+        '正在打开 KnowFlip…', h('br'), '首次使用会从 GitHub 和 PyPI 下载排版组件，请保持联网。'))
     }
     return {
       inject: ['slots', 'locale'],
       apply(ctx) {
-        ctx.effect(() => ctx.locale.register(id, { en: { title: 'ReadPetal' }, zh: { title: 'ReadPetal' } }))
+        ctx.effect(() => ctx.locale.register(id, { en: { title: 'KnowFlip' }, zh: { title: 'KnowFlip' } }))
         const t = ctx.locale.bind(id)
         ctx.inject(['layout'], ({ slots }) => {
           const main = slots.inject('main', () => slots.register({ name: 'main', key: id, locale: id }, Reader))

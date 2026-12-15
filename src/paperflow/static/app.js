@@ -32,6 +32,8 @@ document.querySelectorAll('.dismiss').forEach(button => {
 
 const drop = $('#drop');
 const options = $('#options');
+const transcriptType = 'application/vnd.readpetal.transcript+json';
+const isTranscript = source => source?.type === transcriptType;
 const useModel = $('#use-model');
 let modelKey;
 function clearModel() {
@@ -42,6 +44,8 @@ function clearModel() {
 function updateModelHint() {
   if (!useModel) return;
   $('#summary-hint').textContent = useModel.checked ? '在摘要前概览全文，在各章开头说明作者观点和依据' : '开启下方模型后，在摘要前和各章开头添加中文导读';
+  $('#summary-label').textContent = isTranscript(file) ? '分节导读' : '全文与章节导读';
+  if (isTranscript(file)) $('#summary-hint').textContent = '开启 DSH 模型后，在各节开头添加中文导读';
   $('#card-hint').textContent = useModel.checked ? '正面中文提问，背面用中文解释知识点并附出处' : '需开启下方模型，生成中文问答';
 }
 window.addEventListener('pagehide', clearModel);
@@ -85,9 +89,9 @@ function selectEdition(name, start = null) {
   }
   $('#editions').hidden = Object.keys(result.editions).length < 2;
   $('#action').textContent = '下载' + names[name] + ' PDF';
-  let notes = [];
+  let notes = isTranscript(file) ? ['文字稿 · 请对照原声核对'] : [];
   if (result.report?.options.vocabulary ?? options.elements.vocabulary.checked) notes.push(result.counts.vocabulary ? result.counts.vocabulary + ' 个生词' : '未匹配到词典中的生词');
-  if (!useModel && (result.report?.options.summaries ?? options.elements.summaries.checked)) notes.push(result.counts.summaries ? result.counts.summaries + ' 章要点' : '未识别到可摘录的正文');
+  if (!isTranscript(file) && !useModel && (result.report?.options.summaries ?? options.elements.summaries.checked)) notes.push(result.counts.summaries ? result.counts.summaries + ' 章要点' : '未识别到可摘录的正文');
   if (name === 'flashcards') {
     notes = ['共 ' + result.pages / 2 + ' 张闪卡，翻到下一页核对答案。'];
   } else if (name === 'concise') {
@@ -98,7 +102,7 @@ function selectEdition(name, start = null) {
     if (result.quality.suggestions) notes.push('「目录与摘录」里另有 '+result.quality.suggestions+' 句可选。');
     else if (removed) notes.push('可在「目录与摘录」恢复原句。');
   }
-  if (result.requires_model) notes.push('开启「使用 DSH 默认模型」并重新生成，即可获取中文导读或知识闪卡。');
+  if (result.requires_model) notes.push(isTranscript(file) ? '开启 DSH 默认模型并重新生成，即可获取分节导读。' : '开启「使用 DSH 默认模型」并重新生成，即可获取中文导读或知识闪卡。');
   const ai = result.model;
   const guides = $('#open-guides'), cards = $('#open-cards');
   const hasOverview = ai?.paper_guide === 'ready';
@@ -324,18 +328,80 @@ function importing(controller) {
   linkRequest = controller;
   linkInput.readOnly = !!controller;
   $('#link-import button').textContent = controller ? '取消' : '导入';
-  $('#link-import small').hidden = !controller;
+  $('#link-progress').hidden = !controller;
+  $('#link-help').hidden = !!controller;
+  $('#episode').disabled = !!controller;
+  if (controller) $('#link-progress').textContent = '正在导入公开内容…';
 }
 
 function clearLinkError() {
   if (linkInput.hasAttribute('aria-invalid')) {
     linkInput.removeAttribute('aria-invalid');
-    linkInput.removeAttribute('aria-describedby');
+    linkInput.setAttribute('aria-describedby','link-help');
     showError('');
   }
 }
 
-linkInput.oninput = clearLinkError;
+const episode = $('#episode');
+function resetEpisode() {
+  episode.hidden = true;
+  episode.replaceChildren();
+}
+linkInput.oninput = () => { clearLinkError(); resetEpisode(); };
+episode.onchange = () => {
+  clearLinkError();
+  showError('');
+};
+window.addEventListener('pagehide', () => linkRequest?.abort());
+
+async function resolveLink(url, signal) {
+  const links = url.match(/https?:\/\/[^\s<>"'【】「」《》。，；！？、）]+/gi) || [];
+  if (links.length > 1) throw new Error('检测到多个链接，请每次只导入一条。');
+  if (links.length === 1) url = links[0].replace(/[.,;!)\]}]+$/,'');
+  const paperLink = /^(?:https?:\/\/)?(?:www\.)?arxiv\.org\//i.test(url);
+  if (paperLink) url = url.split(/[?#]/,1)[0];
+  // A media POST only starts the job. Obtain its handle even when cancellation
+  // races the first response so the child can be stopped immediately.
+  const response = await checked(await fetch(paperLink ? './api/import/arxiv' : './api/import/share', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(paperLink ? {url} : {url, episode:episode.value || null}), signal:paperLink ? signal : undefined,
+  }));
+  const name = response.headers.get('X-Paper-Name');
+  if (name) return new File([await response.blob()],name,{type:'application/pdf'});
+  const {job} = await response.json();
+  if (!job) throw new Error('未能创建导入任务，请重试。');
+  const headers = {'X-Document':job};
+  const cancel = () => fetch('./api/import/job',{method:'DELETE', headers, keepalive:true}).catch(()=>{});
+  if (signal.aborted) { cancel(); signal.throwIfAborted(); }
+  signal.addEventListener('abort',cancel,{once:true});
+  try {
+    for (;;) {
+      signal.throwIfAborted();
+      const poll = await checked(await fetch('./api/import/job',{headers,signal}));
+      const data = await poll.json();
+      signal.throwIfAborted();
+      if (poll.status === 202) {
+        $('#link-progress').textContent = data.progress;
+        await new Promise(resolve=>setTimeout(resolve,750));
+        continue;
+      }
+      if (data.episodes) {
+        resetEpisode();
+        episode.add(new Option('选择要导入的单集…',''));
+        for (const item of data.episodes) episode.add(new Option(item.title,item.id));
+        episode.hidden = false;
+        return null;
+      }
+      const title = data.title.replace(/[\\/:*?"<>|]/g,' ').trim().slice(0,90) || '文字稿';
+      const source = new File([JSON.stringify(data)], title,{type:transcriptType});
+      source.transcribed = data.origin === '本机转写';
+      return source;
+    }
+  } finally {
+    signal.removeEventListener('abort',cancel);
+    if (!signal.aborted) cancel();
+  }
+}
 linkForm.onsubmit = async event => {
   event.preventDefault();
   if (linkRequest) {
@@ -349,18 +415,19 @@ linkForm.onsubmit = async event => {
   const controller = new AbortController();
   importing(controller);
   try {
-    const url = linkInput.value.trim().split(/[?#]/, 1)[0];
-    if (!url) throw new Error('请先粘贴 arXiv 论文链接。');
-    const response = await checked(await fetch('./api/import/arxiv', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({url}), signal:controller.signal,
-    }));
-    const name = response.headers.get('X-Paper-Name');
-    if (!name) throw new Error('未能获取论文，请重试或从本机导入。');
-    const blob = await response.blob();
+    const url = linkInput.value.trim();
+    if (!url) throw new Error('请先粘贴一条链接或分享文案。');
+    if (!episode.hidden && !episode.value) {
+      importing(null);
+      showError('请先选择一集。');
+      episode.focus();
+      return;
+    }
+    const source = await resolveLink(url,controller.signal);
     if (controller.signal.aborted) return;
     importing(null);
-    choose(new File([blob], name, {type:'application/pdf'}));
+    if (source) choose(source);
+    else episode.focus();
   } catch (error) {
     if (controller.signal.aborted) return;
     importing(null);
@@ -372,7 +439,7 @@ linkForm.onsubmit = async event => {
 };
 
 function choose(selected, restored = null) {
-  if (selected && (!/\.pdf$/i.test(selected.name) || selected.size > 25 * 1024 * 1024)) {
+  if (selected && !isTranscript(selected) && (!/\.pdf$/i.test(selected.name) || selected.size > 25 * 1024 * 1024)) {
     showError('请选择 25 MB 以内的 PDF 文件。');
     return;
   }
@@ -380,14 +447,33 @@ function choose(selected, restored = null) {
   importing(null);
   clearLinkError();
   linkInput.value = '';
+  resetEpisode();
   linkForm.hidden = !!selected;
   clearModel();
-  if (file && useModel) useModel.checked = false;
-  updateModelHint();
+  if ((file || isTranscript(selected)) && useModel) useModel.checked = false;
   if (file) profile.glossary = "";
   profile.keep = [];
   profile.omit = [];
   file = selected;
+  resetDuet(selected,restored?.project?.payload?.duet);
+  const media = isTranscript(file);
+  for (const name of ['ocr','originals','vocabulary','flashcards','concise','summaries']) {
+    const control = options.elements[name];
+    if (!control) continue;
+    const hide = media && (name !== 'summaries' || !useModel);
+    control.closest('label').hidden = control.disabled = hide;
+    if (hide && control.type === 'checkbox' && name !== 'originals') control.checked = false;
+  }
+  const tidy = options.elements.tidy;
+  const canTidy = media && (restored ? restored.report?.media?.label?.includes('本机转写') : selected.transcribed);
+  $('#tidy-choice').hidden = tidy.disabled = !canTidy;
+  if (!restored) tidy.checked = !!canTidy;
+  $('#media-hint').hidden = $('#media-study').hidden = !media;
+  $('#tune').hidden = media;
+  const count = $('#study').querySelectorAll('input[name]:checked').length;
+  $('#enabled').hidden = !count;
+  $('#enabled').textContent = count;
+  updateModelHint();
   $('#selected').hidden = !file;
   $('#comparison').hidden = $('#intro-label').hidden = !!file;
   $('.canvas').hidden = $('.tools').hidden = download.hidden = !file;
@@ -399,7 +485,7 @@ function choose(selected, restored = null) {
   drop.hidden = !!file;
   if (file) {
     $('#filename').textContent = file.name;
-    $('#filesize').textContent = (file.size / 1024 / 1024).toLocaleString('zh-CN',{maximumFractionDigits:2}) + ' MB';
+    $('#filesize').textContent = media ? '音视频文字稿' : (file.size / 1024 / 1024).toLocaleString('zh-CN',{maximumFractionDigits:2}) + ' MB';
     $('#remove').focus({preventScroll:true});
   } else {
     drop.focus();
@@ -428,7 +514,7 @@ options.onchange = event => {
   $('#enabled').hidden = !count;
   $('#enabled').textContent = count;
   const choice = event.target;
-  if (choice.closest('#study')) {
+  if (choice.closest('#study') || (choice.name === 'tidy' && modelRequested())) {
     updateModelHint();
     if (modelKey && (!modelRequested() || (generating && !choice.checked))) clearModel();
     if (file && result) {

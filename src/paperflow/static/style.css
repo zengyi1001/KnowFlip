@@ -103,7 +103,12 @@ small { display: block; font-size: .78rem; font-weight: normal; color: var(--mut
 #paper-url::placeholder { color: var(--muted); font-size: .875rem }
 #link-import button { min-height: 44px; padding: 0 17px; color: var(--active); background: var(--faint); border-radius: 10px; font-size: .9rem; font-weight: 600 }
 #link-import button:hover { background: #e5e1ff }
-#link-import small { grid-column: 1 / -1; margin: 0 }
+#link-import small, #episode { grid-column: 1 / -1; margin: 0; line-height: 1.55 }
+#episode { width: 100%; min-width: 0; min-height: 44px; font: inherit; border-radius: 8px; border: 1px solid var(--border); color: var(--ink); background: white }
+#link-progress { color: var(--active); font-variant-numeric: tabular-nums }
+#media-hint, #media-study { line-height: 1.6; margin-block: 12px }
+#source-links a { position: absolute; left: 5%; width: 38%; border-radius: 4px }
+#source-links a:hover, #source-links a:focus-visible { background: #5945ea14; outline: 2px solid var(--accent) }
 #selected { gap: 12px; padding: 15px 10px 15px 16px; margin-top: 16px; border-radius: 12px; background: var(--faint); font-size: .9rem; overflow-wrap: anywhere }
 #selected > [data-icon] { color: var(--accent); font-size: 24px }
 #selected button { flex: none; width: 42px; height: 44px; margin-left: auto }
@@ -459,3 +464,36 @@ aside:has(#selected[hidden]) #layout .switch { margin-bottom: 0 }
   #projects { padding:18px }
   .project-buttons button { padding:0 9px }
 }
+
+/* Spoken edition */
+#duet { margin-top:18px; padding:16px; border-radius:14px; background:#f4f3ff; min-width:0 }
+#duet h2 { font-size:1rem; gap:8px }
+#duet h2 svg { width:22px; height:22px; stroke:var(--accent); stroke-width:2; stroke-linecap:round }
+#duet small { line-height:1.6; margin-top:8px }
+#duet-progress:not(:empty) { color:var(--active); font-variant-numeric:tabular-nums }
+#duet-run, .duet-actions button { min-height:44px; font-size:.88rem; border-radius:10px; font-weight:600 }
+#duet-run { width:100%; background:var(--accent); color:white; margin-top:12px }
+#duet-run:hover { background:var(--active) }
+#duet-output:not([hidden]) ~ #duet-run { background:transparent; color:var(--active); margin:4px 0 -6px }
+#duet-title { display:block; margin-top:12px; text-wrap:pretty; overflow-wrap:anywhere; line-height:1.5 }
+#duet audio { width:100%; display:block; margin:10px 0; height:46px }
+.duet-actions { display:flex; gap:6px }
+.duet-actions button { flex:1; color:var(--active); background:white; border:1px solid var(--border); gap:4px }
+.duet-actions button:hover { border-color:var(--accent) }
+#duet-notes { width:min(560px,95%); padding-top:0 }
+#duet-notes .privacy-head { padding-bottom:12px; border-bottom:1px solid var(--border) }
+#duet-turns article { border-top:1px solid var(--border); padding:10px 0; overflow-wrap:anywhere }
+#duet-turns article>p { margin:0; color:var(--ink); font-size:1rem }
+#duet-turns summary, #duet-turns button { color:var(--active); min-height:44px; align-content:center; cursor:pointer; font-size:.875rem }
+#duet-turns button { font-weight:650; font-variant-numeric:tabular-nums }
+#duet-turns article:nth-of-type(even) button { color:#136760 }
+#duet-turns details p { font-size:.9rem; line-height:1.55; margin:.5em 0 }
+#duet-edit-actions { position:sticky; bottom:0; padding:12px 0; background:white }
+#duet-turns textarea { display:block; width:100%; padding:10px; resize:vertical; border:1px solid var(--border); border-radius:8px; font:inherit; line-height:1.6; color:var(--ink) }
+
+#duet-chapters { margin-bottom:10px; background:white; border:1px solid var(--border); border-radius:12px; padding:0 12px; }
+#duet-chapters summary { min-height:44px; line-height:44px; color:var(--active); cursor:pointer; font-size:.9rem; font-weight:600 }
+#duet-chapters button { width:100%; display:grid; grid-template-columns:3.2rem minmax(0,1fr); text-align:left; color:var(--ink); background:transparent; border-top:1px solid var(--border); border-radius:0; min-height:44px; line-height:1.45; padding:9px 0; font-size:.88rem; overflow-wrap:anywhere }
+#duet-chapters button:hover { color:var(--active) }
+#duet-chapters button span:first-child { color:var(--active); font-variant-numeric:tabular-nums }
+#duet-turns h3 { margin:1.25em 0 .4em; font-size:1.04rem; overflow-wrap:anywhere }
