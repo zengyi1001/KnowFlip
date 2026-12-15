@@ -784,6 +784,14 @@ with workbench() as (url, entry), sync_playwright() as pw:
 
     p.route("**/api/import/share", fake_share)
     p.route("**/api/import/job", fake_job)
+    outer = p
+    p.fill("#paper-url", "保留论文输入")
+    click("#media-tab")
+    p.wait_for_selector("#media-space:visible")
+    child = p.locator("#media-space").content_frame
+    child.locator("#paper-url").wait_for()
+    p = outer.frame(url="**/?workspace=media")
+    assert p and p.is_hidden("#drop")
     p.fill("#paper-url", "分享课程 " + video + " 一起来看！")
     p.press("#paper-url", "Enter")
     done()
@@ -792,11 +800,24 @@ with workbench() as (url, entry), sync_playwright() as pw:
     assert p.is_hidden("#ocr") and p.is_visible("#media-hint")
     p.wait_for_selector("#source-links a")
     assert p.locator("#source-links a").first.get_attribute("href") == video + "&t=3s"
+    with outer.expect_download() as text_file:
+        click("#transcript-download")
+    assert "[0:03] 先观察现象" in text_file.value.path().read_text()
+    click("#save-project")
+    p.wait_for_selector("#save-status:visible")
+    outer.click("#paper-tab")
+    assert outer.input_value("#paper-url") == "保留论文输入"
+    outer.click("#projects-open")
+    outer.locator("#project-list article").filter(has_text="公开课").first.get_by_text(
+        "打开", exact=True
+    ).click()
+    outer.wait_for_selector("#media-space:visible")
+    done()
     click("#regenerate")
     done()
     assert len(incoming) == 1
     click("#remove")
-    assert p.is_visible("#ocr") and p.is_hidden("#media-hint")
+    assert p.is_hidden("#ocr") and p.is_hidden("#media-hint")
     assert p.is_hidden("#tidy-choice") and "tidy=1" not in conversions[-1]
     origin = "本机转写"
     p.fill("#paper-url", video)
@@ -804,13 +825,109 @@ with workbench() as (url, entry), sync_playwright() as pw:
     done()
     check_width()
     assert p.is_visible("#tidy-choice") and "tidy=1" in conversions[-1]
-    with p.expect_response("**/api/convert?*"):
-        p.locator("input[name=tidy]").focus()
-        p.keyboard.press("Space")
+    with outer.expect_response("**/api/convert?*"):
+        p.locator("input[name=tidy]").press("Space")
     done()
     assert "tidy=1" not in conversions[-1] and len(incoming) == 2
     click("#remove")
     assert p.is_hidden("#tidy-choice")
+    outer.click("#paper-tab")
+    assert outer.input_value("#paper-url") == "保留论文输入"
     print("shared text, transcript preview, timestamps and offline reflow passed")
+    if args.isolated:
+        # Test the real PDF worker and workbench. Simulate the two expensive
+        # stages so a development machine with credentials never uses them.
+        import base64
+        import io
+        import wave
+        from unittest.mock import patch
+
+        from paperflow.web import app
+
+        p = outer
+        p.set_viewport_size({"width": 1190, "height": 820})
+        p.unroute("**/api/import/job")
+        with (
+            patch.dict(app.config, DSH_SOCKET="/nonexistent"),
+            patch("paperflow.duet.available", return_value="dsh"),
+        ):
+            p.reload()
+        clip = io.BytesIO()
+        with wave.open(clip, "wb") as audio:
+            audio.setparams((1, 2, 16000, 0, "NONE", "NONE"))
+            audio.writeframes(bytes(32000))
+        requests = []
+        outcomes = []
+
+        def voice(route):
+            requests.append(route.request)
+            route.fulfill(status=202, json={"job": "fixture"})
+
+        def poll_voice(route):
+            if route.request.method == "DELETE":
+                route.fulfill(status=204)
+            else:
+                route.fulfill(json=outcomes.pop(0))
+
+        p.route("**/api/duet", voice)
+        p.route("**/api/import/job", poll_voice)
+        p.set_input_files(
+            "#file",
+            {
+                "name": "demo-voice.pdf",
+                "mimeType": "application/pdf",
+                "buffer": example(),
+            },
+        )
+        done()
+        page, quote = p.evaluate("result.paper.passages[0]")
+        script = {
+            "title": "从星系结构谈起",
+            "source_kind": "paper",
+            "duration": 1,
+            "credit": "测试配音",
+            "turns": [
+                {
+                    "text": "观察结果是什么？",
+                    "sources": [0],
+                    "speaker": "女",
+                    "start": 0,
+                }
+            ],
+            "evidence": {"0": {"page": page, "text": quote}},
+        }
+        ok = {"script": script, "mp3": base64.b64encode(clip.getvalue()).decode()}
+        outcomes.extend([{"error": "本机配音未完成", "script": script}, ok, ok])
+        click("#duet-run")
+        assert not requests
+        click("#duet-allow")
+        p.wait_for_selector("#duet-retry")
+        assert p.is_enabled("#download")
+        assert (
+            "x-paperflow-ai" in requests[0].headers
+            and "paper" in requests[0].post_data_json
+        )
+        click("#duet-retry")
+        p.wait_for_selector("#duet-title")
+        assert "x-paperflow-ai" not in requests[-1].headers
+        click("#duet-text")
+        click("#duet-turns summary")
+        click("#duet-turns details button")
+        done()
+        assert p.evaluate(
+            "page === result.pages-result.report.outputs.reading.appendix+" + str(page)
+        )
+        click("#listen")
+        p.check("#duet [value=fast]")
+        click("#duet-retime")
+        p.wait_for_selector("#duet-progress:text-is('准备节目原稿…')", state="hidden")
+        assert len(requests) == 3 and "x-paperflow-ai" not in requests[-1].headers
+        assert (
+            requests[-1].post_data_json["speed"] == "fast"
+            and "draft" in requests[-1].post_data_json
+        )
+        print(
+            "paper playback, consent, voice recovery, page citations and offline retiming passed"
+        )
     assert not errors, errors
     b.close()

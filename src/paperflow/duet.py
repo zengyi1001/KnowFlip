@@ -16,6 +16,7 @@ from .model_study import dsh_client
 from .transcript import normalize
 
 RATE = 24000
+SPEEDS = {"slow": 0.93, "normal": 1.0, "fast": 1.08}
 CREDIT = "本期为人工智能改编的中文对谈，两位主播均为合成声音。"
 VOICES = {"女": (5, 1.16), "男": (61, 1.11)}
 
@@ -409,6 +410,11 @@ def mix(script, tts, progress, verifier=None, *, dialogue=None):
                 )
             previous = text
             turn["similarity"] = score
+            speed = SPEEDS[script.get("speed", "normal")]
+            if speed != 1:
+                from .soulx import tempo
+
+                x = shape(tempo(x, speed))
             append(x)
             pause = (
                 660
@@ -434,7 +440,8 @@ def mix(script, tts, progress, verifier=None, *, dialogue=None):
 
 
 def revised(data, draft):
-    rows = blocks(data["lines"])
+    paper = "passages" in data
+    rows = data["passages"] if paper else blocks(data["lines"])
     try:
         full = isinstance(draft, dict) and (
             draft.get("full") is True
@@ -443,7 +450,8 @@ def revised(data, draft):
         if full:
             from .episode import checked_chapters, passages
 
-            rows = passages(rows)
+            if not paper:
+                rows = passages(rows)
         script = validate(draft, range(len(rows)), rows, full=full)
         if full:
             script["full"] = True
@@ -462,21 +470,73 @@ def revised(data, draft):
                 )
     except ValueError as exc:
         raise ConversionError("请检查修改后的台词。" + str(exc)) from None
+    if paper:
+        from .paper_audio import attach
+
+        attach(script, rows)
+        if not full:
+            script["chapters"] = [{"index": 0, "title": script["title"]}]
+    if draft.get("direction"):
+        from . import direction
+
+        topics = [c["title"] for c in script.get("chapters", [])] or [script["title"]]
+        mood = direction.plan(draft["direction"], topics)
+        candidates = {}
+        for turn in draft["turns"]:
+            prefix = turn.get("cue_after")
+            event = turn.get("cue")
+            if (
+                isinstance(prefix, str)
+                and turn["text"].startswith(prefix)
+                and event in direction.EVENTS
+            ):
+                count = len(re.findall("[，。？！]", prefix))
+                if 1 <= count <= 12:
+                    candidates[turn["text"]] = (event, count)
+        direction.apply(script, mood, candidates)
     script["edited"] = True
     return script
 
 
 def prepare(job, progress):
-    data = normalize(job["transcript"])
-    language = source_language(data)
+    from . import paper_audio
+
+    paper = "paper" in job
+    data = (
+        paper_audio.normalize(job["paper"]) if paper else normalize(job["transcript"])
+    )
+    language = paper_audio.language(data) if paper else source_language(data)
+    style = job.get("style", "professional")
     if "draft" in job:
         script = revised(data, job["draft"])
     else:
         progress("正在准备对话模型…")
         dsh = job.get("dsh")
         send = dsh_client(**dsh) if dsh else local_client(location("qwen"))
-        script = write_script(data, send, progress, dsh=bool(dsh))
-        del send
+        if paper:
+            script = paper_audio.compose(data, send, progress, style)
+        else:
+
+            def directed(batch, timeout):
+                if batch["duet"] in ("compose", "review", "plan"):
+                    batch = {
+                        **batch,
+                        "instruction": batch["instruction"]
+                        + "\n"
+                        + paper_audio.STYLES[style],
+                    }
+                return send(batch, timeout)
+
+            script = write_script(
+                data, directed if "style" in job else send, progress, dsh=bool(dsh)
+            )
+    if not paper and "url" in data and "evidence" in script:
+        from .share import parse
+
+        source = parse(data["url"])
+        for row in script["evidence"].values():
+            row["url"] = source.at(int(row["time"]))
+    script.update(style=style, speed=job.get("speed", "normal"))
     script["source_language"] = language
     return script
 
@@ -485,13 +545,14 @@ def produce(job, progress, folder=None):
     from .speech import chinese_model
 
     script = prepare(job, progress)
+    if folder is not None:
+        (folder / "script.json").write_text(json.dumps(script, ensure_ascii=False))
     if home := os.environ.get("READPETAL_SOULX_HOME"):
         import site
 
         if folder is None:
             raise ConversionError("请通过工作台的本地任务运行 SoulX。")
         progress("正在准备 SoulX 双人播客…")
-        (folder / "script.json").write_text(json.dumps(script, ensure_ascii=False))
         python = str(Path(home).absolute() / "env/bin/python")
         # Keep one cancellable PID while switching to the isolated speech runtime.
         # Include editable checkouts as well as installed wheels.

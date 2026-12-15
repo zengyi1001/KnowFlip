@@ -4,7 +4,7 @@
   "private": true,
   "license": "AGPL-3.0-only",
   "repository": "github:zengyi1001/KnowFlip",
-  "description": "KnowFlip · 将论文与音视频整理成手机阅读版，生成中文导读与知识闪卡。",
+  "description": "KnowFlip · 将论文与音视频整理成手机阅读版，支持中文导读、知识闪卡和可选的双人播客。",
   "type": "module",
   "main": "integrations/dsh/index.js",
   "engines": {

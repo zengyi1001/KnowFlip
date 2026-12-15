@@ -70,9 +70,10 @@ def run():
 
         tidy = options.pop("tidy", False)
         _, outputs, report = render(
-            source, Layout(**options), model if study.summaries else None, tidy=tidy
+            source, Layout(**options), model, tidy=tidy, study=study, profile=profile
         )
     else:
+        podcast_source = {}
         _, outputs, report = checked_generate(
             source,
             Layout(**options),
@@ -80,7 +81,9 @@ def run():
             ocr_language=ocr,
             profile=profile,
             study_model=model,
+            podcast_source=podcast_source,
         )
+        report["_podcast"] = podcast_source
     if sum(len(a.data) for a in outputs.values()) > 64 * 1024 * 1024:
         raise ConversionError("生成文件合计超过 64 MB，请拆分原文或关闭原文对照。")
     manifest = {}

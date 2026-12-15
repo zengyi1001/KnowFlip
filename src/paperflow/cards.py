@@ -15,7 +15,7 @@ def fit(text, size, height, bold=False):
     return None
 
 
-def render_cards(cards):
+def render_cards(cards, *, timecodes=None):
     prepared = []
     for c in cards:
         front = fit(c.question, 19, 298)
@@ -77,7 +77,14 @@ def render_cards(cards):
                     page,
                     EDGE,
                     456,
-                    "原文第 " + "、".join(map(str, card.pages)) + " 页",
+                    "原节目 "
+                    + "、".join(
+                        dict.fromkeys(
+                            timecodes[s.uid] for s in (card.evidence, *card.supporting)
+                        )
+                    )
+                    if timecodes is not None
+                    else "原文第 " + "、".join(map(str, card.pages)) + " 页",
                     10,
                     MUTED,
                 )

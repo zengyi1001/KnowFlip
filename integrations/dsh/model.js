@@ -92,7 +92,7 @@ export function studyBridge(path, getContext) {
         if (bytes > 65536) throw new Error()
         chunks.push(chunk)
       }
-      const { key, batch } = JSON.parse(Buffer.concat(chunks).toString())
+      const { key, batch, cacheOnly } = JSON.parse(Buffer.concat(chunks).toString())
       if (typeof key !== 'string' || !/^[a-f0-9]{32}$/.test(key)) throw new Error()
       const entry = documents.get(key)
       if (!entry) throw new Error()
@@ -110,6 +110,7 @@ export function studyBridge(path, getContext) {
       const hash = createHash('sha256').update(input).digest('hex')
       let reply = cache.get(hash)
       if (!reply) {
+        if (cacheOnly) throw new StudyFailure('expired')
         reply = await complete(ctx, selection, input, signal)
         signal.throwIfAborted()
         if (cache.size >= 4) cache.delete(cache.keys().next().value)

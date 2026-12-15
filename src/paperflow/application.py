@@ -64,6 +64,7 @@ def checked_generate(
     ocr_language=None,
     strict=False,
     profile=DEFAULT_PROFILE,
+    podcast_source=None,
 ):
     if options.concise and profile.compression == "semantic" and (reviewer or rewrite):
         raise ConversionError("本地语义精简不能与外部复核或改写同时启用。")
@@ -89,6 +90,10 @@ def checked_generate(
             report, layers, outline = inventory(
                 source, paper, original, options, layout, parser.ocr_pages
             )
+    if podcast_source is not None:
+        from .paper_audio import collect
+
+        podcast_source.update(collect(paper))
     missing = affected(*page_codes, *math_codes)
     if missing:
         paper = preserve_uncovered_pages(source, paper, missing)

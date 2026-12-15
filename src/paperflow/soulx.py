@@ -137,10 +137,15 @@ def pace(samples, role):
 
     if role != "女" or len(samples) < RATE * 0.8:
         return samples
+    return tempo(samples, 1.06 if len(samples) < RATE * 2 else 1.12)
+
+
+def tempo(samples, speed):
     import av
     import numpy as np
 
-    speed = 1.06 if len(samples) < RATE * 2 else 1.12
+    from .duet import RATE
+
     graph = av.filter.Graph()
     graph.link_nodes(
         graph.add_abuffer(sample_rate=RATE, format="flt", layout="mono"),

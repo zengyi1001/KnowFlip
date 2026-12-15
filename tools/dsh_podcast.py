@@ -124,6 +124,7 @@ def main():
         )
         profile(home, env, Path.home() / ".dsh")
         app.config["DSH_SOCKET"] = sock + ".ai"
+        app.config["DEMO_AUDIO"] = os.environ.get("KNOWFLIP_DEMO_AUDIO")
         with make_server("unix://" + sock, 0, app, threaded=True) as server:
             t = threading.Thread(target=server.serve_forever, daemon=True)
             t.start()

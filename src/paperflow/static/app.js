@@ -30,6 +30,8 @@ document.querySelectorAll('.dismiss').forEach(button => {
   button.onclick = () => button.closest('dialog').close();
 });
 
+const mediaSpace = document.body.dataset.space === 'media';
+const shell = mediaSpace && window.parent !== window ? window.parent.knowFlip : null;
 const drop = $('#drop');
 const options = $('#options');
 const transcriptType = 'application/vnd.readpetal.transcript+json';
@@ -91,6 +93,7 @@ function selectEdition(name, start = null) {
   $('#action').textContent = '下载' + names[name] + ' PDF';
   let notes = isTranscript(file) ? ['文字稿 · 请对照原声核对'] : [];
   if (result.report?.options.vocabulary ?? options.elements.vocabulary.checked) notes.push(result.counts.vocabulary ? result.counts.vocabulary + ' 个生词' : '未匹配到词典中的生词');
+  if (isTranscript(file) && name==='reading') $('#action').textContent='下载手机阅读版 PDF';
   if (!isTranscript(file) && !useModel && (result.report?.options.summaries ?? options.elements.summaries.checked)) notes.push(result.counts.summaries ? result.counts.summaries + ' 章要点' : '未识别到可摘录的正文');
   if (name === 'flashcards') {
     notes = ['共 ' + result.pages / 2 + ' 张闪卡，翻到下一页核对答案。'];
@@ -102,7 +105,7 @@ function selectEdition(name, start = null) {
     if (result.quality.suggestions) notes.push('「目录与摘录」里另有 '+result.quality.suggestions+' 句可选。');
     else if (removed) notes.push('可在「目录与摘录」恢复原句。');
   }
-  if (result.requires_model) notes.push(isTranscript(file) ? '开启 DSH 默认模型并重新生成，即可获取分节导读。' : '开启「使用 DSH 默认模型」并重新生成，即可获取中文导读或知识闪卡。');
+  if (result.requires_model) notes.push(isTranscript(file) ? '开启 DSH 默认模型并重新生成，即可获取分节导读或知识闪卡。' : '开启「使用 DSH 默认模型」并重新生成，即可获取中文导读或知识闪卡。');
   const ai = result.model;
   const guides = $('#open-guides'), cards = $('#open-cards');
   const hasOverview = ai?.paper_guide === 'ready';
@@ -121,6 +124,7 @@ function selectEdition(name, start = null) {
     if (ai.requested?.includes('flashcards') && !ai.cards) parts.push('闪卡未生成');
     if (parts.length) notes.push(parts.join('、'));
     const problems = {
+      expired:'学习材料缓存已过期，本次只重新排版。需要时请手动重新生成',
       timeout:'模型响应超时',length:'模型输出被截断',provider:'模型服务请求失败',
       empty:'模型未返回正文',format:'模型返回格式错误',changed:'默认模型已更换',
       unavailable:'未找到可用的 DSH 默认模型',budget:'已达到本次处理上限',
@@ -135,7 +139,7 @@ function selectEdition(name, start = null) {
 }
 
 buttons.forEach(button => {
-  button.onclick = () => selectEdition(button.dataset.edition);
+  button.onclick = () => { showPlayer(false); selectEdition(button.dataset.edition); };
 });
 
 function showError(error) {
@@ -172,6 +176,7 @@ function fail(error) {
   $('.sheet').hidden = true;
   if (result) release(result.id);
   result = null;
+  syncDuet();
   resetReader();
   $('#page-error').hidden = $('#download-error').hidden = true;
   $('#retry-page').onclick = null;
@@ -235,7 +240,7 @@ async function display(index) {
   }
 }
 
-async function convert(keep, omit=profile.omit) {
+async function convert(keep, omit=profile.omit, reflow=false) {
   const params = new URLSearchParams(new FormData(options));
   params.set('originals', Number(options.elements.originals.checked));
   const body = new FormData();
@@ -250,6 +255,7 @@ async function convert(keep, omit=profile.omit) {
   if (modelRequested()) {
     modelKey ??= Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2,'0')).join('');
     headers['X-PaperFlow-AI'] = modelKey;
+    if (reflow) params.set('reflow','1');
   }
   const response = await checked(await fetch('./api/convert?' + params, {method:'POST', body, headers}));
   return response.json();
@@ -264,11 +270,15 @@ function acceptConversion(data, positions) {
   download.disabled = false;
   selectEdition(data.editions[edition] ? edition : 'reading');
   trackOutput(data);
+  syncDuet();
+  notifyReady();
 }
 
 let lastPositions = {};
 // Coalesce changes while a previous layout is still being typeset.
-async function generate(newFile = false, restored = null) {
+let cacheOnly = false;
+async function generate(newFile = false, restored = null, reflow = false) {
+  cacheOnly = reflow;
   $('#output-actions').hidden = $('#study-result').hidden = $('#save-status').hidden = true;
   if (newFile) lastPositions = {};
   else if (result) lastPositions = result.positions;
@@ -277,6 +287,7 @@ async function generate(newFile = false, restored = null) {
   imageRequest?.abort();
   if (result) release(result.id);
   result = null;
+  syncDuet();
   resetReader();
   $('#page-error').hidden = $('#download-error').hidden = true;
   $('#retry-page').onclick = null;
@@ -295,7 +306,7 @@ async function generate(newFile = false, restored = null) {
     return;
   }
   loading.hidden = false;
-  $('#loading span').textContent = modelRequested() ? '正在用 DSH 模型生成学习材料…' : '正在生成预览…';
+  $('#loading span').textContent = modelRequested() && !reflow ? '正在用 DSH 模型生成学习材料…' : '正在生成预览…';
   $('#action').textContent = '正在排版…';
   download.disabled = true;
   if (generating) return;
@@ -304,7 +315,7 @@ async function generate(newFile = false, restored = null) {
     while (file && !result) {
       const current = revision;
       try {
-        const data = await convert(profile.keep);
+        const data = await convert(profile.keep,profile.omit,cacheOnly);
         if (current !== revision) {
           release(data.id);
           continue;
@@ -359,6 +370,9 @@ async function resolveLink(url, signal) {
   if (links.length > 1) throw new Error('检测到多个链接，请每次只导入一条。');
   if (links.length === 1) url = links[0].replace(/[.,;!)\]}]+$/,'');
   const paperLink = /^(?:https?:\/\/)?(?:www\.)?arxiv\.org\//i.test(url);
+  if (paperLink === mediaSpace) {
+    throw new Error(mediaSpace ? '请切换到「论文处理」导入 arXiv 链接。' : '请粘贴 arXiv 链接。播客或视频请切换到「音视频处理」。');
+  }
   if (paperLink) url = url.split(/[?#]/,1)[0];
   // A media POST only starts the job. Obtain its handle even when cancellation
   // races the first response so the child can be stopped immediately.
@@ -439,6 +453,10 @@ linkForm.onsubmit = async event => {
 };
 
 function choose(selected, restored = null) {
+  if (selected && isTranscript(selected)!==mediaSpace) {
+    showError(mediaSpace ? '请在「论文处理」中导入 PDF。' : '请在「音视频处理」中导入节目。');
+    return;
+  }
   if (selected && !isTranscript(selected) && (!/\.pdf$/i.test(selected.name) || selected.size > 25 * 1024 * 1024)) {
     showError('请选择 25 MB 以内的 PDF 文件。');
     return;
@@ -460,7 +478,7 @@ function choose(selected, restored = null) {
   for (const name of ['ocr','originals','vocabulary','flashcards','concise','summaries']) {
     const control = options.elements[name];
     if (!control) continue;
-    const hide = media && (name !== 'summaries' || !useModel);
+    const hide = media && (['ocr','originals','concise'].includes(name) || (!useModel && name!=='vocabulary'));
     control.closest('label').hidden = control.disabled = hide;
     if (hide && control.type === 'checkbox' && name !== 'originals') control.checked = false;
   }
@@ -469,7 +487,7 @@ function choose(selected, restored = null) {
   $('#tidy-choice').hidden = tidy.disabled = !canTidy;
   if (!restored) tidy.checked = !!canTidy;
   $('#media-hint').hidden = $('#media-study').hidden = !media;
-  $('#tune').hidden = media;
+  $('.settings').hidden = mediaSpace && !file;
   const count = $('#study').querySelectorAll('input[name]:checked').length;
   $('#enabled').hidden = !count;
   $('#enabled').textContent = count;
@@ -482,13 +500,13 @@ function choose(selected, restored = null) {
     resize(100);
     $('#filename').textContent = $('#filesize').textContent = '';
   }
-  drop.hidden = !!file;
+  drop.hidden = mediaSpace || !!file;
   if (file) {
     $('#filename').textContent = file.name;
-    $('#filesize').textContent = media ? '音视频文字稿' : (file.size / 1024 / 1024).toLocaleString('zh-CN',{maximumFractionDigits:2}) + ' MB';
+    $('#filesize').textContent = media ? '音视频文字稿' : file.size < 10240 ? Math.ceil(file.size/1024)+' KB' : (file.size / 1024 / 1024).toLocaleString('zh-CN',{maximumFractionDigits:2}) + ' MB';
     $('#remove').focus({preventScroll:true});
   } else {
-    drop.focus();
+    (mediaSpace ? linkInput : drop).focus();
   }
   generate(true,restored);
 }
@@ -527,7 +545,9 @@ options.onchange = event => {
   }
   $('#trace').textContent = options.elements.originals.checked
     ? '点击阅读版页脚可跳转至原页' : '仅在页脚标注原文页码';
-  if (file) generate();
+  if (file && $('#pending').hidden) {
+    generate(false,null,['size','spacing','originals'].includes(choice.name));
+  }
 };
 download.onclick = async () => {
   if (!result) return generate();

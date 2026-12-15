@@ -5,18 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f6f7fb">
   <link rel="icon" type="image/svg+xml" href="./static/readpetal.svg">
-  <title>KnowFlip · 手机阅读版</title>
+  <title>KnowFlip · 论文与音视频</title>
   <link rel="stylesheet" href="./static/style.css">
   <script defer src="./static/app.js"></script>
   <script defer src="./static/reader.js"></script>
   <script defer src="./static/projects.js"></script>
   <script defer src="./static/duet.js"></script>
 </head>
-<body>
+<body data-space="{{ 'media' if media_space else 'paper' }}">
   <a href="#workspace" class="skip">跳到工作台</a>
   <header>
     <div class="bar">
       <h1 translate="no"><img class="mark" src="./static/readpetal.svg" alt="" width="38" height="38">KnowFlip</h1>
+      <div class="types" role="group" aria-label="处理内容">
+        <button id="paper-tab" aria-pressed="true" aria-controls="workspace">论文处理</button>
+        <button id="media-tab" aria-pressed="false" aria-controls="media-space">音视频处理</button>
+      </div>
       <nav aria-label="项目与帮助">
         <button id="projects-open" aria-haspopup="dialog"><span data-icon="folder"></span>我的项目</button>
         <button data-dialog="guide"><span data-icon="book"></span>使用指南</button>
@@ -27,21 +31,21 @@
   <main id="workspace">
     <aside aria-label="阅读版设置">
       <section>
-        <h2>导入内容</h2>
+        <h2>{{ '导入音视频' if media_space else '导入论文' }}</h2>
         <form id="link-import" novalidate aria-label="从公开链接导入">
           <label for="paper-url">
             <span data-icon="link"></span>
             <input id="paper-url" type="text" name="share" aria-label="公开链接或分享文案" aria-describedby="link-help"
-                   placeholder="粘贴分享链接…" maxlength="8192" autocomplete="off"
+                   placeholder="{{ '粘贴播客或视频链接…' if media_space else '粘贴 arXiv 链接…' }}" maxlength="8192" autocomplete="off"
                    spellcheck="false" autocapitalize="none" enterkeyhint="go">
           </label>
           <button type="submit">导入</button>
-          <small id="link-help">可直接粘贴分享文案。支持 arXiv、小宇宙、Apple 播客、Changelog、部分 RSS 和公开视频。</small>
+          <small id="link-help">{% if media_space %}支持小宇宙、Apple 播客、Changelog、部分 RSS 和公开视频。可直接粘贴分享文案。{% else %}支持 arXiv 摘要页和 PDF 链接。{% endif %}</small>
           <select id="episode" aria-label="选择播客单集" hidden></select>
           <small id="link-progress" role="status" hidden></small>
         </form>
         <input type="file" accept=".pdf,application/pdf" id="file" name="paper" hidden aria-label="选择 PDF 文件">
-        <button id="drop">
+        <button id="drop" {% if media_space %}hidden{% endif %}>
           <span class="folder" aria-hidden="true"><i></i><b></b><em data-icon="up"></em></span>
           <strong>拖放 PDF 文件至此</strong>
           <span class="pick">或<span>点击选择文件</span></span>
@@ -64,22 +68,26 @@
         <p id="error" tabindex="-1" role="alert" hidden></p>
       </section>
       <section id="duet" data-mode="{{ duet_mode or '' }}" aria-labelledby="duet-heading" hidden>
-        <h2 id="duet-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-9v4"/></svg>中文双人播客</h2>
-        <small id="duet-hint">{% if duet_mode == 'dsh' %}中英文长节目均改编为 5–15 分钟的中文对谈。DSH 模型编稿，在本机配音。{% elif duet_mode %}中英文长节目均改编为 5–15 分钟的中文对谈，短节目生成简短回顾。编稿和配音均在本机完成。{% else %}此工作台尚未安装对话或语音组件。{% endif %}</small>
-        <div id="duet-output" hidden>
-          <strong id="duet-title"></strong>
-          <small id="duet-review" hidden></small>
-          <audio id="duet-player" aria-label="中文合成对谈" aria-describedby="duet-hint" controls preload="metadata"></audio>
-          <details id="duet-chapters" hidden><summary>话题目录</summary><div></div></details>
-          <div class="duet-actions">
-            <button id="duet-text" aria-haspopup="dialog">对话与出处</button>
-            <button id="duet-download"><span data-icon="download"></span>下载 MP3</button>
-          </div>
-        </div>
+        <h2 id="duet-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-9v4"/></svg>{{ '中文双人播客' if media_space else '论文解读播客' }}</h2>
+        <small id="duet-hint">{% if media_space %}将中英文长节目改编成 5–15 分钟的中文对谈。短节目生成简短回顾。{% else %}围绕研究问题、方法、证据与局限展开中文对谈，每句都可回查原页。{% endif %}{% if duet_mode == 'dsh' %}DSH 模型编稿，本机配音。{% elif duet_mode %}编稿和配音均在本机完成。{% else %}此工作台未配置编稿或语音组件，仍可使用阅读版。{% endif %}</small>
+        <details id="voice-settings" {% if media_space %}open{% endif %}>
+        <summary>对谈设置</summary>
+        <fieldset id="style-choice"><legend>对谈风格</legend><div class="segmented">
+          <label><input type="radio" name="style" value="professional" checked><span>专业自然</span></label>
+          <label><input type="radio" name="style" value="relaxed"><span>轻松交流</span></label>
+        </div></fieldset>
+        <fieldset id="pace-choice"><legend>说话速度</legend><div class="segmented">
+          <label><input type="radio" name="speed" value="slow"><span>稍慢</span></label>
+          <label><input type="radio" name="speed" value="normal" checked><span>标准</span></label>
+          <label><input type="radio" name="speed" value="fast"><span>稍快</span></label>
+        </div></fieldset>
+        </details>
         <small role="status" id="duet-progress"></small>
         <button id="duet-run" aria-describedby="duet-hint">生成中文对谈</button>
+        <button id="duet-retry" hidden>用已生成的稿件重试配音</button>
+        <button id="duet-retime" hidden>按新语速重新配音</button>
       </section>
-      <section class="settings">
+      <section class="settings" {% if media_space %}hidden{% endif %}>
         <div class="mode" role="group" aria-label="设置分类">
           <button type="button" aria-pressed="true" aria-controls="layout">排版设置</button>
           <button type="button" aria-pressed="false" aria-controls="study">学习工具<span id="enabled" hidden></span></button>
@@ -121,7 +129,7 @@
           <small id="media-hint" hidden>文字稿保留时间戳。下载 PDF 后点击时间戳可返回来源，部分平台仅能打开单集。</small>
           </div>
           <div id="study" hidden>
-            <small id="media-study" hidden>{% if config.get("DSH_SOCKET") %}当前支持文字稿分节导读。{% else %}文字稿的中文分节导读需要在 DSH 工作台中开启默认模型。{% endif %}</small>
+            <small id="media-study" hidden>{% if config.get("DSH_SOCKET") %}导读和知识闪卡附有文字稿时间点。{% else %}中文导读和知识闪卡需要在 DSH 工作台中开启默认模型。{% endif %}</small>
             <label class="switch">
               <span>生词标注<small>在正文段落下方附中文释义</small></span>
               <input type="checkbox" role="switch" name="vocabulary" value="1">
@@ -146,6 +154,7 @@
               <input type="checkbox" id="use-model" role="switch" autocomplete="off">
             </label>
 {% endif %}
+            <button type="button" id="study-audio" class="tune" hidden>生成解读播客<span data-icon="next"></span></button>
             <button type="button" class="tune" id="tune"><span data-icon="book"></span>学习偏好与自定义术语<span data-icon="next"></span></button>
           </div>
         </form>
@@ -159,12 +168,13 @@
         </div>
       </section>
       <button class="primary" id="download" hidden><span data-icon="download"></span><span id="action">下载阅读版 PDF</span></button>
+      <button id="transcript-download" hidden>导出原始文字稿 TXT</button>
       <small id="download-error" role="alert" hidden></small>
       <a class="go" href="#preview">查看阅读预览</a>
     </aside>
     <section class="preview" id="preview" aria-label="阅读预览">
       <div class="toolbar">
-        <h2><span data-icon="phone"></span>阅读预览</h2><span id="intro-label">排版示例</span>
+        <h2><span data-icon="phone"></span>阅读预览</h2><button id="listen" hidden>播客试听</button><span id="intro-label">排版示例</span>
         <div class="tools" hidden>
           <button id="minus" aria-label="缩小" title="缩小"><span data-icon="minus"></span></button>
           <button id="reset" aria-label="恢复默认缩放" title="恢复默认缩放">100%</button>
@@ -229,10 +239,35 @@
       </div>
       <small id="reader-error" role="alert" hidden></small>
     </section>
+    <section class="preview cast" id="listen-panel" aria-label="播客试听" hidden>
+      <div class="toolbar"><h2><span aria-hidden="true">♫</span>播客试听</h2><button id="read" hidden>{{ '查看文字稿' if media_space else '阅读预览' }}</button></div>
+      <div class="stage">
+        <div class="record-art" aria-hidden="true"><img src="./static/readpetal.svg" width="58" height="58" alt=""></div>
+        <div id="audio-intro">
+          <h3>用中文，听懂长内容</h3>
+          <p>两位主播围绕原节目中的观点和依据展开对谈。导入后也可以直接阅读和下载文字稿。</p>
+{% if preview_audio %}          <button id="demo-play" class="primary">试听示例节目</button>{% endif %}
+        </div>
+        <small id="audio-kind"></small>
+        <div id="duet-output" hidden>
+          <strong id="duet-title"></strong>
+          <small id="duet-review" hidden></small>
+          <audio id="duet-player" aria-label="中文合成对谈" aria-describedby="duet-hint" controls preload="metadata"></audio>
+          <details id="duet-chapters" hidden><summary>话题目录</summary><div></div></details>
+          <div class="duet-actions">
+            <button id="duet-text" aria-haspopup="dialog">对话与出处</button>
+            <button id="duet-download"><span data-icon="download"></span>下载 MP3</button>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
+{% if not media_space %}
+  <iframe id="media-space" hidden title="音视频处理" allow="autoplay 'self'"></iframe>
+{% endif %}
   <dialog id="duet-consent" aria-labelledby="consent-title">
     <h2 id="consent-title">使用 DSH 编写对谈稿？</h2>
-    <p>整期改编通常需要数十次模型调用，最多 120 次。单集标题、文字稿和改编稿会发送给 DSH 默认模型提供方，可能覆盖全文并按用量收费。原音频和配音留在本机。</p>
+    <p>长内容可能分批调用多次，最多 120 次。{% if media_space %}单集标题、文字稿和改编稿{% else %}论文标题、正文片段和解读稿{% endif %}会发送给 DSH 默认模型提供方，可能覆盖全文并按用量收费。原文件和配音留在本机。</p>
     <div class="duet-actions"><button class="dismiss">取消</button><button id="duet-allow">确认并生成</button></div>
   </dialog>
   <dialog id="duet-notes" aria-labelledby="duet-notes-title">
@@ -317,6 +352,7 @@
     <button class="dismiss" aria-label="关闭"><span data-icon="close"></span></button>
     <h2 id="guide-title">使用指南</h2>
     <ol>
+      <li>选择「论文处理」或「音视频处理」。同一份材料可阅读、配音和保存，切换标签不停止任务。播客需另行配置语音组件。在「对话与出处」核对原页或时间点，调整语速可以沿用已有台词。</li>
       <li>粘贴包含一条公开链接的分享文案，点击「导入」。可尝试小宇宙、Apple 播客单集、部分 RSS、B 站或 YouTube 视频。平台要求登录或限制访问时无法导入。音轨上限为 192 MiB，最长 3 小时。</li>
       <li>选择或拖入 PDF，或粘贴 arXiv 的 PDF、摘要或 HTML 页面链接，按回车或点击「导入」。对扫描件可在排版设置中选择本地识别语言，需要服务器安装对应的 Tesseract 语言包。加密文件请先解除保护。</li>
       <li>调整字号和行间距，预览会自动更新。在预览区用左右方向键或下方按钮翻页。</li>
@@ -352,7 +388,7 @@
     <p><strong>链接导入</strong>提交 arXiv 链接时，KnowFlip 会用论文编号向 arXiv 请求 PDF，不会发送本机文件或学习设置。分享文案在工作台所在设备解析，仅用链接访问相应平台及媒体来源。请只导入有权使用的公开内容。</p>
     <p><strong>音视频</strong>优先读取可用字幕。没有字幕时尝试下载公开音轨，在运行 KnowFlip 的设备上离线转写，任务结束或取消后删除临时音频。转写可能有误，请核对原声。</p>
     <p><strong>开源许可</strong>KnowFlip 0.4 开发版 · <a href="https://github.com/zengyi1001/KnowFlip/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0-only</a> · <a href="https://github.com/zengyi1001/KnowFlip/tree/main" target="_blank" rel="noopener noreferrer">获取本版源码</a>。本软件按现状提供，不附带担保。</p>
-    <p><strong>中文双人播客</strong>仅在主动生成时编稿。独立工作台使用本机模型。DSH 版会另行征求确认，向默认模型提供方发送标题、文字稿和改编稿，可能涉及全文并产生费用。两种模式都在本机合成声音。保存项目会同时保存对谈稿及音频。</p>
+    <p><strong>中文双人播客</strong>仅在主动生成时编稿。独立工作台使用本机模型。DSH 版会另行征求确认，向默认模型提供方发送标题、论文正文或音视频文字稿和改编稿，可能涉及全文并产生费用。两种模式都在本机合成声音。保存项目会同时保存对谈稿及音频。</p>
     <p><strong>我的项目</strong>最近的生成结果暂存在当前页面，刷新或关闭后会清除。点击「保存项目」会在当前工作台的本机存储中保留原论文或文字稿、各版 PDF、排版选项及学习内容（含使用过的释义）。项目不保存模型授权和自定义词表文件。可在「我的项目」中删除。清理应用数据也会移除本地项目，请单独下载重要文件。</p>
     <p><strong>临时保存</strong>预览结果在内存中保留 {{ preview_minutes }} 分钟。移除内容会请求清除预览，已下载的文件不受影响。{% if config.get("DSH_SOCKET") %}为避免重复调用，模型回复在本机内存中最多缓存 15 分钟。{% endif %}</p>
   </dialog>

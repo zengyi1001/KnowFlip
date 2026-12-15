@@ -27,7 +27,7 @@ window.__ModuleLoader__.load({
         h('button', { type: 'button', style: { minHeight: 44, padding: '0 20px', cursor: 'pointer', border: '1px solid currentColor', borderRadius: 8 },
           onClick() { retry(attempt + 1); setState('loading') } }, '重新加载')) :
         h('iframe', {
-          key: attempt, title: 'KnowFlip 论文工作台', src: '/readpetal/',
+          key: attempt, title: 'KnowFlip 论文与音视频工作台', src: '/readpetal/',
           style: { border: 0, height: '100%', width: '100%', gridArea: '1 / 1', minHeight: 0 },
           onLoad(event) {
             try {

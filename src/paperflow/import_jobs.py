@@ -12,6 +12,7 @@ from pathlib import Path
 
 from . import ConversionError
 
+runtime = None
 lock = threading.Lock()
 jobs = {}
 LIMIT = 3600
@@ -33,7 +34,8 @@ class Job:
                 folder = Path(tmp)
                 module = "paperflow.duet" if duet else "paperflow.media"
                 with subprocess.Popen(
-                    [sys.executable, "-m", module, tmp],
+                    [runtime.python if runtime else sys.executable, "-m", module, tmp],
+                    env=runtime.env if runtime else None,
                     stdin=subprocess.PIPE,
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
@@ -63,6 +65,13 @@ class Job:
                     self.error = "媒体任务中断，请重试。"
                 else:
                     self.result = json.loads((folder / "result").read_text())
+                if duet and self.error and (folder / "script.json").is_file():
+                    # The user can retry a voice failure without paying to rewrite.
+                    self.result = {
+                        "error": self.error,
+                        "script": json.loads((folder / "script.json").read_text()),
+                    }
+                    self.error = None
         except (ValueError, OSError):
             self.error = "无法启动或读取媒体任务，请重试。"
         finally:

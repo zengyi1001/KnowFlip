@@ -29,12 +29,15 @@ class LocalConnection(HTTPConnection):
         self.sock.connect(self.host)
 
 
-def dsh_client(path, key):
+def dsh_client(path, key, *, cache_only=False):
     def send(batch, timeout):
         # Only the private host bridge knows the model route and credentials.
         conn = LocalConnection(path, timeout=timeout)
         try:
-            body = json.dumps({"key": key, "batch": batch}, ensure_ascii=False).encode()
+            payload = {"key": key, "batch": batch}
+            if cache_only:
+                payload["cacheOnly"] = True
+            body = json.dumps(payload, ensure_ascii=False).encode()
             conn.request("POST", "/", body, {"Content-Type": "application/json"})
             with conn.getresponse() as response:
                 if response.status != 200:
@@ -50,6 +53,7 @@ def dsh_client(path, key):
                             "unavailable",
                             "timeout",
                             "changed",
+                            "expired",
                         )
                         else "provider"
                     )

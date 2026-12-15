@@ -1,6 +1,6 @@
 // Keep recent versions in this page only. Persist a snapshot only on explicit save.
 // IDs for the rendering service, model grants and the custom glossary never enter IDB.
-const recent = new Map();
+const recent = shell?.recent || new Map();
 const projectsDialog = $('#projects');
 const projectMessage = $('#project-message');
 const saveButton = $('#save-project');
@@ -89,12 +89,13 @@ async function trackOutput(data) {
     const info = {id,created,name:original.name,editions, guides:model?.summaries || 0, overview:model?.paper_guide==='ready',
       bytes:original.size+copies.reduce((sum,[,blob])=>sum+blob.size,0)};
     const payload = {original,settings,prefs,outputs:Object.fromEntries(copies),
-      data:{editions,counts,quality,model,requires_model,report}};
+      data:{editions,counts,quality,model,requires_model,report,paper:data.paper}};
     data.project = {info,payload};
     if (result===data && currentDuet) includeDuet(data.project,currentDuet);
     remember(data.project);
     if (result===data) updateSave();
     if (projectsDialog.open) listProjects();
+    shell?.refresh();
   } catch {
     if (result===data) saveStatus('未能暂存本次输出，请先下载 PDF。');
   } finally {
@@ -114,6 +115,8 @@ async function saveRecord(record) {
     record.saved = true;
     if (record===result?.project) saveStatus('已保存到「我的项目」，可在此设备重新打开。');
     if (projectsDialog.open) await listProjects();
+    shell?.refresh();
+    if (!mediaSpace) $('#media-space').contentWindow.projectSaved?.(record.info.id,true);
   } catch {
     const hint = '无法保存，请检查本机存储空间或直接下载 PDF。';
     if (projectsDialog.open) projectMessage.textContent=hint;
@@ -125,7 +128,12 @@ async function saveRecord(record) {
 }
 
 async function openProject(record) {
-  if (generating) throw new Error('busy');
+  if (!mediaSpace && isTranscript(record.payload.original)) {
+    const target=await mediaWorkspace();
+    return target.openProject(record);
+  }
+  if (generating || duetRequest || linkRequest) throw new Error('busy');
+  const dialog=shell?.dialog || projectsDialog;
   const {original,settings,prefs,outputs,data} = record.payload;
   const form = new FormData();
   for (const [key,blob] of Object.entries(outputs)) {
@@ -135,7 +143,7 @@ async function openProject(record) {
   const before=revision;
   const response = await checked(await fetch('./api/reopen',{method:'POST',headers:{'X-Document':'snapshot'},body:form}));
   const {id} = await response.json();
-  if (before!==revision || !projectsDialog.open || generating) return release(id);
+  if (before!==revision || !dialog.open || generating || duetRequest || linkRequest) return release(id);
   clearModel();
   options.reset();
   for (const field of options.elements) {
@@ -151,9 +159,17 @@ async function openProject(record) {
   $('#trace').textContent=options.elements.originals.checked ? '点击阅读版页脚可跳转至原页' : '仅在页脚标注原文页码';
   Object.assign(profile,prefs,{glossary:''});
   edition='reading';
-  projectsDialog.close();
+  dialog.close();
+  (shell || window.knowFlip)?.activate(mediaSpace);
   choose(original,{...data,id,project:record,restored:true,request:Promise.resolve(data.report)});
   saveStatus('已打开历史版本。重新生成时将使用当前设置。');
+}
+
+function projectSaved(id,saved) {
+  if (result?.project?.info.id!==id) return;
+  result.project.saved=saved;
+  updateSave();
+  saveStatus(saved ? '已保存到「我的项目」。' : '已从项目列表删除。当前预览仍可下载。');
 }
 
 function projectRow(info,saved) {
@@ -173,8 +189,8 @@ function projectRow(info,saved) {
       const record = recent.get(info.id) || {info,saved,payload:await stored('get',info.id)};
       if (!record.payload) throw new Error('missing');
       await fn(record);
-    } catch {
-      projectMessage.textContent = generating ? '请等待当前任务完成。' : '无法读取项目，请刷新列表或重新导入原论文。';
+    } catch (error) {
+      projectMessage.textContent = error.message==='busy' ? '请等待当前任务完成。' : '无法读取项目，请刷新列表或重新导入原材料。';
     } finally {
       for (const button of buttons.children) button.disabled=false;
     }
@@ -192,11 +208,8 @@ function projectRow(info,saved) {
       try {
         if (saved) await stored('delete',info.id);
         recent.delete(info.id);
-        if (result?.project?.info.id===info.id) {
-          result.project.saved=false;
-          updateSave();
-          saveStatus('已从项目列表删除。当前预览仍可下载。');
-        }
+        projectSaved(info.id,false);
+        if (!mediaSpace) $('#media-space').contentWindow.projectSaved?.(info.id,false);
         await listProjects();
       } catch { projectMessage.textContent='删除未完成，请重试。'; confirm.disabled=false; }
     });
@@ -224,7 +237,7 @@ async function listProjects() {
   const items=[...index.values()].filter(r=>r.info.name.toLowerCase().includes(query))
     .sort((a,b)=>b.info.created-a.info.created);
   $('#project-list').replaceChildren(...items.map(r=>projectRow(r.info,r.saved)));
-  if (!items.length) $('#project-list').append(el('p',query?'没有匹配的项目。':'还没有项目。导入论文后，生成的版本会显示在这里。'));
+  if (!items.length) $('#project-list').append(el('p',query?'没有匹配的项目。':'还没有项目。导入内容后，生成的版本会显示在这里。'));
 }
 
 $('#project-search').oninput=listProjects;
@@ -236,7 +249,7 @@ $('#projects-open').onclick=()=>{
 };
 saveButton.onclick=()=>saveRecord(result?.project);
 $('#open-guides').onclick=()=>openLibrary(false,'summaries');
-$('#open-cards').onclick=()=>selectEdition('flashcards',1);
+$('#open-cards').onclick=()=>{ showPlayer(false); selectEdition('flashcards',1); };
 $('#regenerate').onclick=()=>{
   if (!file || generating) return;
   if (modelRequested()) $('#retry-model').showModal();

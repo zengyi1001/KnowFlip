@@ -54,6 +54,7 @@ function resetReader() {
 
 function jump(name,index,record=true) {
   if (!result || !index || !result.editions[name]) return;
+  showPlayer(false);
   if (record) previous = {edition,page};
   library.close();
   selectEdition(name,index);
@@ -306,6 +307,7 @@ function updateReader() {
   if (drill) updateDrill();
 }
 $('#apply').onclick = () => {
+  showPlayer(false);
   if (!options.elements[edition]?.checked) edition = 'reading';
   if (options.elements.flashcards.checked && !result?.editions.flashcards) edition = 'flashcards';
   else if (options.elements.concise?.checked && !result?.editions.concise) edition = 'concise';
@@ -568,7 +570,7 @@ $('#download-list').onclick=()=>{
   const cards=section==='cards';
   const sources = cardSources(study);
   const items=cards?study.deck.map(c=>{
-    const quotes = sources(c).map(s=>s.text+' （原文第 '+s.page+' 页）').join('　');
+    const quotes = sources(c).map(s=>s.text+(s.time?' （节目 '+s.time+'）':' （原文第 '+s.page+' 页）')).join('　');
     return [c.question,c.source==='dsh' ? c.answer+'　原文依据　'+quotes : quotes];
   }):study.terms.map(t=>[t.word,t.meaning]);
   const clean=s=>s.replace(/[\r\n\t]+/g,' ').trim().replace(/^([=+@-])/,"'$1");

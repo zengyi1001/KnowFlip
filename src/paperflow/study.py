@@ -2672,6 +2672,51 @@ def vocabulary_text(terms):
     )
 
 
+def term_matcher(profile, technical, neural):
+    custom = profile.entries()
+    if any(not printable(v) for v in custom.values()):
+        raise ConversionError("术语表含无法显示的字形，请修改后重试。")
+    # Match custom entries first, including short acronyms and hyphenated words.
+    pattern = None
+    if custom:
+        words = [
+            re.escape(k)
+            if not k.isascii()
+            else r"(?<![a-z0-9])" + re.escape(k) + r"(?![a-z0-9])"
+            for k in sorted(custom, key=len, reverse=True)
+        ]
+        pattern = re.compile("|".join(words), re.IGNORECASE)
+
+    def matches(text):
+        if pattern:
+            for m in pattern.finditer(text):
+                key = m[0].casefold()
+                if key in custom:
+                    yield key, m[0], custom[key], "custom"
+            # Exclude exactly the matched spans, even when a custom phrase
+            # was already annotated elsewhere. Never join the surrounding words.
+            text = pattern.sub("\x00", text)
+        if profile.words != "custom":
+            for key, word, meaning in vocabulary(
+                text,
+                technical=technical,
+                neural=neural,
+                curated=(technical or neural) and profile.words == "auto",
+            ):
+                if word.casefold() in custom or key in custom:
+                    continue
+                origin = (
+                    "technical"
+                    if technical and key in computing()
+                    else "special"
+                    if key in SPECIAL or key in PHRASES or (neural and key in GLOSSES)
+                    else "general"
+                )
+                yield key, word, meaning, origin
+
+    return matches
+
+
 def study(
     paper: Paper,
     options: StudyOptions,
@@ -2776,47 +2821,7 @@ def study(
                 )
                 (after if first.kind == "heading" else before)[first.id] = notes
     seen = set()
-    custom = profile.entries() if options.vocabulary else {}
-    if any(not printable(v) for v in custom.values()):
-        raise ConversionError("术语表含无法显示的字形，请修改后重试。")
-    # Match custom entries first, including short acronyms and hyphenated words.
-    pattern = None
-    if custom:
-        words = [
-            re.escape(k)
-            if not k.isascii()
-            else r"(?<![a-z0-9])" + re.escape(k) + r"(?![a-z0-9])"
-            for k in sorted(custom, key=len, reverse=True)
-        ]
-        pattern = re.compile("|".join(words), re.IGNORECASE)
-
-    def matches(text):
-        if pattern:
-            for m in pattern.finditer(text):
-                key = m[0].casefold()
-                if key in custom:
-                    yield key, m[0], custom[key], "custom"
-            # Exclude exactly the matched spans, even when a custom phrase
-            # was already annotated elsewhere. Never join the surrounding words.
-            text = pattern.sub("\x00", text)
-        if profile.words != "custom":
-            for key, word, meaning in vocabulary(
-                text,
-                technical=technical,
-                neural=neural,
-                curated=(technical or neural) and profile.words == "auto",
-            ):
-                if word.casefold() in custom or key in custom:
-                    continue
-                origin = (
-                    "technical"
-                    if technical and key in computing()
-                    else "special"
-                    if key in SPECIAL or key in PHRASES or (neural and key in GLOSSES)
-                    else "general"
-                )
-                yield key, word, meaning, origin
-
+    matches = term_matcher(profile, technical, neural) if options.vocabulary else None
     annotated = []
     pending = {}
     last_target = -1

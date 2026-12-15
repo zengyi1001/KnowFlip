@@ -110,7 +110,43 @@ def chapters(lines):
     return chunks
 
 
-def guides(title, groups, send):
+def vocabulary_notes(title, groups, profile):
+    from .study import neural_context, printable, term_matcher
+
+    sample = title + " " + " ".join(text for group in groups[:2] for _, text in group)
+    matches = term_matcher(
+        profile,
+        bool(
+            re.search(
+                r"software|programming|algorithm|软件|编程|算法", sample, re.IGNORECASE
+            )
+        ),
+        neural_context(sample),
+    )
+    seen = set()
+    notes = {}
+    for n, group in enumerate(groups):
+        for k, (t, text) in enumerate(group):
+            key = f"{n}-{k}"
+            for token, word, meaning, origin in matches(text):
+                if token in seen or not printable(word + meaning):
+                    continue
+                seen.add(token)
+                notes.setdefault(key, []).append(
+                    {
+                        "id": key,
+                        "time": stamp(t),
+                        "word": word,
+                        "meaning": meaning,
+                        "source": origin,
+                    }
+                )
+                if len(notes[key]) == 3:
+                    break
+    return notes
+
+
+def guides(title, groups, send, study, terms):
     """Use the opt-in, bounded DSH channel. Model output never replaces speech."""
     import time
     from http.client import HTTPException
@@ -122,29 +158,58 @@ def guides(title, groups, send):
         MAX_BYTES,
         MODEL_BUDGET,
         ModelFailure,
+        card_for,
+        chinese,
         guide_for,
         rows,
         size,
     )
+    from .study import Sentence
 
     accepted = {}
+    cards = []
+    card_sections = set()
+    contexts = []
+    for i, term in enumerate(terms):
+        if term["source"] == "custom":
+            continue
+        n, k = map(int, term["id"].split("-"))
+        text = groups[n][k][1]
+        word = term["word"]
+        start = text.index(word)
+        contexts.append(
+            {
+                "id": i,
+                "word": word,
+                "context": text[max(0, start - 90) : start + len(word) + 90],
+            }
+        )
+    sections = groups if study.summaries or study.flashcards else []
+    explained = 0
     failed = set()
     deadline = time.monotonic() + MODEL_BUDGET
-    for begin in range(0, len(groups), 3):
+    for step in range(max((len(sections) + 2) // 3, (len(contexts) + 19) // 20)):
+        begin = step * 3
         remaining = deadline - time.monotonic()
         if begin >= MAX_BATCHES * 3 or remaining < 5:
             failed.add("budget")
             break
-        batch = {"media": title, "chapters": []}
+        batch = {}
+        if begin < len(sections):
+            batch.update(media=title, chapters=[])
+        if selected := contexts[step * 20 : step * 20 + 20]:
+            batch["terms"] = selected
         refs = {}
-        for n, group in enumerate(groups[begin : begin + 3], begin):
+        for n, group in enumerate(sections[begin : begin + 3], begin):
             refs[n] = {
-                k: Block(str(k), "paragraph", text) for k, (_, text) in enumerate(group)
+                k: Sentence(Block(f"{n}-{k}", "paragraph", text), text, 0)
+                for k, (_, text) in enumerate(group)
             }
             batch["chapters"].append(
                 {
                     "id": n,
-                    "summary": True,
+                    "summary": study.summaries,
+                    "cards": study.flashcards,
                     "sentences": [
                         {"id": k, "text": b.text} for k, b in refs[n].items()
                     ],
@@ -155,12 +220,31 @@ def guides(title, groups, send):
             continue
         try:
             reply = send(batch, min(remaining, CALL_BUDGET))
-            for n, answer in rows(
-                reply.get("chapters") if isinstance(reply, dict) else None, refs
-            ):
-                if result := guide_for(answer.get("guide"), refs[n]):
+            if not isinstance(reply, dict):
+                failed.add("format")
+                continue
+            allowed = {c["id"]: c for c in selected}
+            for i, item in rows(reply.get("terms"), allowed):
+                if chinese(item.get("meaning"), 32, allowed[i]["context"]):
+                    terms[i].update(meaning=item["meaning"], source="dsh")
+                    explained += 1
+            for n, answer in rows(reply.get("chapters"), refs):
+                if study.summaries and (
+                    result := guide_for(answer.get("guide"), refs[n])
+                ):
                     text, cited = result
-                    accepted[n] = text, [int(b.id) for b in cited]
+                    accepted[n] = text, [int(b.block.id.split("-")[1]) for b in cited]
+                if study.flashcards and isinstance(answer.get("cards"), list):
+                    for choice in answer["cards"][:3]:
+                        card = card_for(
+                            f"第 {n + 1} 节 · {stamp(groups[n][0][0])}", refs[n], choice
+                        )
+                        if card and not any(
+                            card.question == c.question or card.answer == c.answer
+                            for c in cards
+                        ):
+                            cards.append(card)
+                            card_sections.add(n)
         except ModelFailure as exc:
             failed.add(str(exc))
         except TimeoutError:
@@ -169,18 +253,29 @@ def guides(title, groups, send):
             failed.add("provider")
         except (ValueError, RecursionError):
             failed.add("format")
-    if len(accepted) != len(groups) and not failed:
+    if (
+        (study.summaries and len(accepted) != len(groups))
+        or (study.flashcards and len(card_sections) != len(groups))
+        or explained < len(contexts)
+    ) and not failed:
         failed.add("validation")
-    return accepted, {
-        "chapters": len(groups),
-        "summaries": len(accepted),
-        "partial": bool(failed),
-        "failures": sorted(failed),
-        "requested": ["summaries"],
-    }
+    return (
+        accepted,
+        cards,
+        {
+            "terms": explained,
+            "cards": len(cards),
+            "card_chapters": len(card_sections),
+            "chapters": len(groups),
+            "summaries": len(accepted),
+            "partial": bool(failed),
+            "failures": sorted(failed),
+            "requested": [k for k, v in vars(study).items() if v],
+        },
+    )
 
 
-def render(source, layout, model=None, *, tidy=False):
+def render(source, layout, model=None, *, tidy=False, study=None, profile=None):
     import json
 
     import pymupdf as pdf
@@ -213,7 +308,22 @@ def render(source, layout, model=None, *, tidy=False):
     if tidy and data["origin"] == "本机转写":
         lines, edits = arrange(lines, data["terms"])
     groups = chapters(lines)
-    notes, stats = guides(data["title"], groups, model) if model else ({}, None)
+    from .cards import render_cards
+    from .profile import Profile
+    from .study import StudyOptions
+
+    study = study or StudyOptions(summaries=bool(model))
+    annotations = (
+        vocabulary_notes(data["title"], groups, profile or Profile())
+        if study.vocabulary
+        else {}
+    )
+    terms = [row for group in annotations.values() for row in group]
+    notes, cards, stats = (
+        guides(data["title"], groups, model, study, terms) if model else ({}, [], None)
+    )
+    quoted = {s.uid for c in cards for s in (c.evidence, *c.supporting)}
+    timecodes = {}
     outline = []
     sections = []
     evidence = []
@@ -292,8 +402,22 @@ def render(source, layout, model=None, *, tidy=False):
                     {"kind": pdf.LINK_URI, "uri": url, "from": pdf.Rect(box)}
                 )
                 timestamps.setdefault(len(doc), []).append((y, url, stamp(t)))
+                key = f"{i}-{j}"
+                uid = key + ":1"
+                if uid in quoted:
+                    timecodes[uid] = stamp(t)
+                    evidence.append(
+                        {
+                            "id": uid,
+                            "kind": "flashcard",
+                            "text": text,
+                            "time": stamp(t),
+                            "reading_page": len(doc),
+                        }
+                    )
+                for term in annotations.get(key, []):
+                    term["reading_page"] = len(doc)
                 if i in notes and j in notes[i][1]:
-                    key = f"{i}-{j}"
                     section["summary_ids"].append(key)
                     evidence.append(
                         {
@@ -310,6 +434,14 @@ def render(source, layout, model=None, *, tidy=False):
                         page, y = new_page()
                     write(page, EDGE, y, line, layout.size, INK)
                     y += leading
+                for term in annotations.get(key, []):
+                    for line in wrap(
+                        term["word"] + " · " + term["meaning"], 10, False, MEASURE
+                    ):
+                        if y > BOTTOM:
+                            page, y = new_page()
+                        write(page, EDGE, y, line, 10, ACCENT)
+                        y += 16
                 y += 10
         doc.set_toc([[1, r["title"], r["page"]] for r in outline])
         doc.set_metadata({"title": data["title"], "creator": "KnowFlip"})
@@ -341,15 +473,26 @@ def render(source, layout, model=None, *, tidy=False):
         "source_pages": 0,
         "media": {"label": source_label, "cues": len(lines), **edits},
         "options": {
-            "vocabulary": False,
-            "summaries": bool(model),
+            "vocabulary": study.vocabulary,
+            "summaries": study.summaries and bool(model),
             "concise": False,
-            "flashcards": False,
+            "flashcards": bool(cards),
         },
         "study": {
             "chapters": sections,
             "evidence": evidence,
-            "vocabulary": 0,
+            "vocabulary": len(terms),
+            "terms": terms,
+            "deck": [
+                {
+                    "source": "dsh",
+                    "chapter": c.chapter,
+                    "question": c.question,
+                    "answer": c.answer,
+                    "source_ids": [s.uid for s in (c.evidence, *c.supporting)],
+                }
+                for c in cards
+            ],
             "removed": [],
             "reduction_percent": 0,
         },
@@ -365,4 +508,13 @@ def render(source, layout, model=None, *, tidy=False):
     }
     if stats:
         report["models"] = {"dsh": stats}
-    return None, {"reading": Artifact("application/pdf", result)}, report
+    outputs = {"reading": Artifact("application/pdf", result)}
+    if cards:
+        outputs["flashcards"] = render_cards(cards, timecodes=timecodes)
+        report["outputs"]["flashcards"] = {
+            "pages": 2 * len(cards),
+            "appendix": 0,
+            "origins": [],
+            "outline": [],
+        }
+    return None, outputs, report

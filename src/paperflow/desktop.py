@@ -13,7 +13,10 @@ from .web import app
 
 def main():
     os.umask(0o077)
+    from . import import_jobs, media_runtime
+
     app.config["PAPERFLOW_DESKTOP"] = True
+    import_jobs.runtime = media_runtime.load()
     with tempfile.TemporaryDirectory(prefix="pf-", dir="/tmp") as home:
         socket = Path(home) / "web.sock"
         app.config["DSH_SOCKET"] = str(socket) + ".ai"

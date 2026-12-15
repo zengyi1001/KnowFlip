@@ -85,6 +85,11 @@ def protect(response):
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; img-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
     )
+    if request.endpoint == "index" and request.args.get("workspace") == "media":
+        policy = response.headers["Content-Security-Policy"]
+        response.headers["Content-Security-Policy"] = policy.replace(
+            "frame-ancestors 'none'", "frame-ancestors 'self'"
+        )
     return response
 
 
@@ -98,14 +103,40 @@ def too_large(error):
     return {"error": "文件超过 25 MB，请压缩或拆分后重试。"}, 413
 
 
+def duet_mode():
+    if app.config.get("PAPERFLOW_DESKTOP") and import_jobs.runtime:
+        return (
+            "dsh"
+            if import_jobs.runtime.voice and app.config.get("DSH_SOCKET")
+            else None
+        )
+    return duet.available(bool(app.config.get("DSH_SOCKET")))
+
+
 @app.get("/")
 def index():
     return render_template(
         "index.html",
         concise=app.config["ENABLE_CONCISE"],
+        media_space=request.args.get("workspace") == "media",
+        preview_audio=bool(app.config.get("DEMO_AUDIO")),
         preview_minutes=TTL // 60,
-        duet_mode=duet.available(bool(app.config.get("DSH_SOCKET"))),
+        duet_mode=duet_mode(),
     )
+
+
+@app.get("/api/example/<kind>")
+def example_audio(kind):
+    # Only explicitly configured, public demonstration material is served.
+    from flask import send_file
+
+    folder = app.config.get("DEMO_AUDIO")
+    if not folder or kind not in ("mp3", "json"):
+        return "", 404
+    target = Path(folder) / ("preview." + kind)
+    if not target.is_file():
+        return "", 404
+    return send_file(target, conditional=True)
 
 
 @app.post("/api/import/arxiv")
@@ -120,19 +151,33 @@ def import_arxiv():
 
 @app.post("/api/duet")
 def make_duet():
-    request.max_content_length = 2 * 1024**2
+    request.max_content_length = 5 * 1024**2
     if request.headers.get("X-Document") != "duet" or not request.is_json:
         raise ConversionError("请在工作台中开始生成。")
+    from . import paper_audio
     from .transcript import normalize
 
     payload = request.get_json(silent=True)
-    data = normalize(payload)
-    duet.source_language(data)
+
+    if not isinstance(payload, dict):
+        raise ConversionError("请提供有效原文。")
+    if "paper" in payload:
+        data = paper_audio.normalize(payload["paper"])
+        paper_audio.language(data)
+        job = {"paper": data}
+    else:
+        data = normalize(payload)
+        duet.source_language(data)
+        job = {"transcript": data}
+    for name, allowed in (("style", paper_audio.STYLES), ("speed", duet.SPEEDS)):
+        if name in payload:
+            if not isinstance(payload[name], str) or payload[name] not in allowed:
+                raise ConversionError("播客风格或语速无效。")
+            job[name] = payload[name]
     path = app.config.get("DSH_SOCKET")
-    mode = duet.available(bool(path))
+    mode = duet_mode()
     if not mode:
         raise ConversionError("此工作台尚未配置对话或双人语音组件。")
-    job = {"transcript": data}
     if "draft" in payload:
         job["draft"] = duet.revised(data, payload["draft"])
     elif mode == "dsh":
@@ -228,10 +273,8 @@ def generate():
         raise ConversionError("排版参数无效。") from exc
     sample = request.args.get("sample") == "1"
     study = {name: request.args.get(name) == "1" for name in vars(StudyOptions())}
-    if media and any(
-        enabled and name != "summaries" for name, enabled in study.items()
-    ):
-        raise ConversionError("文字稿目前仅支持分节导读。")
+    if media and study["concise"]:
+        raise ConversionError("文字稿不支持精简。")
     ocr = request.args.get("ocr") or None
     if ocr not in (None, "eng", "chi_sim", "eng+chi_sim"):
         raise ConversionError("OCR 语言无效。")
@@ -242,6 +285,8 @@ def generate():
         if not path or not re.fullmatch("[a-f0-9]{32}", key) or study["concise"]:
             raise ConversionError("请在 DSH 工作台中使用模型学习功能。")
         model = {"path": path, "key": key}
+        if request.args.get("reflow") == "1":
+            model["cache_only"] = True
     requires_model = bool(
         app.config.get("DSH_SOCKET")
         and not model
@@ -265,6 +310,7 @@ def generate():
             **({"dsh": model} if model else {}),
         },
     )
+    podcast_source = report.pop("_podcast", None)
     encoded = json.dumps(report, ensure_ascii=False).encode()
     key = cache_document(outputs, encoded)
     if not key:
@@ -272,6 +318,7 @@ def generate():
     return {
         "id": key,
         "counts": counts,
+        **({"paper": podcast_source} if podcast_source else {}),
         "quality": summary(report),
         "requires_model": requires_model,
         "model": report.get("models", {}).get("dsh"),
