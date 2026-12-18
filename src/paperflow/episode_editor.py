@@ -3,7 +3,7 @@
 import re
 
 from . import ConversionError, direction
-from .dialogue import near_duplicate, validate
+from .dialogue import near_duplicate, validate, validate_turn
 from .episode import (
     AMOUNT,
     RULES,
@@ -14,6 +14,7 @@ from .episode import (
     request,
     units,
 )
+from .podcast_progress import advance
 
 VOICE = (
     RULES
@@ -124,6 +125,7 @@ def broadcast(parts, group, rows, previous, send, language, goal, progress, styl
     }
     if style:
         material["播音基调"] = style
+    pair_goal = round(goal / max(1, len(facts)))
     for attempt in range(3):
         try:
             response = request(
@@ -181,8 +183,12 @@ def broadcast(parts, group, rows, previous, send, language, goal, progress, styl
         except ValueError as exc:
             if attempt == 2:
                 raise ConversionError(f"对话衔接未通过检查。{exc}") from None
-            progress(f"正在调整口语节奏 · {exc}")
-            material["revision"] = f"第{attempt + 1}次调整。{exc}"
+            progress("正在调整口语节奏…")
+            material["revision"] = (
+                f"第{attempt + 1}次调整。{exc} 每组两句合计约{pair_goal}个汉字，"
+                "每句至少两个汉字。短问句后用较长的一句讲清原稿中的具体细节，"
+                "也可两句都用陈述句。不要删去依据或添加事实。"
+            )
 
 
 LISTEN = (
@@ -191,7 +197,7 @@ LISTEN = (
 你是中文电台的审校员，台词来自两个旁听者。逐句核对每一句成品台词与给出的原声转写。只返回需要修改的台词，不要重写全稿。
 优先排查：
 原话是个人感受、主观判断、可能性，却写成大家都同意的事实。把一个人的经历安到另一人头上。把时间、因果、肯定和否定弄反。原文里从没出现的细节，听不清的名字，以及根据有歧义的转写推断出的数量。
-检查每个问号。若后一句已转到新话题，或根本没有回答这个问题，用一句有实质内容的简短反应代替问题，不能编造答案。把空泛附和、僵硬总结改成简短具体的接话。不要改原意，不要增加解释或说教，保留专业而自然的普通话语气。
+检查每个问号。若刚刚已讲清答案，不能再原样问一遍。若后一句已转到新话题，或根本没有回答这个问题，用一句有实质内容的简短反应代替问题，不能编造答案。把空泛附和、僵硬总结改成简短具体的接话。不要改原意，不要增加解释或说教，保留专业而自然的普通话语气。
 只返回 {"turns":[{"id":台词编号,"text":"这句改后的完整台词","sources":[支持该句的原文编号]}]}。每条最多六十个字。无需改动则返回空数组。不要把事实核验过程说出来。
 """
 )
@@ -208,10 +214,55 @@ def keep_exchange(original, proposal, following, closes_topic):
         # participant in a paraphrase, even if the event itself is unchanged.
         actors = r"本人|自己|家人|家里人|夫妻|朋友|同事|家属|[一-鿿]{1,3}(?:哥|姐|老师|先生|女士)|[她他]们?"
         return set(re.findall(actors, proposal)) <= set(re.findall(actors, original))
-    # Only permit an unanswered question at a chapter boundary to become
-    # a statement. Elsewhere a "correction" often just repeats the reply.
+    # An editor may replace a dangling question with a grounded observation
+    # as long as it does not anticipate the following reply.
     overlap = bigrams(proposal) & bigrams(following)
-    return closes_topic and len(overlap) < 2
+    return len(overlap) < 2 and (
+        closes_topic
+        or (len(proposal) >= 8 and bool(bigrams(original) & bigrams(proposal)))
+    )
+
+
+def reviewed_edits(reply, turns, rows, ids, start, end, boundaries, pending):
+    edits = reply["turns"]
+    if not isinstance(edits, list):
+        raise TypeError
+    seen = set()
+    changes = {}
+    for edit in edits:
+        i = edit.get("id") if isinstance(edit, dict) else None
+        if type(i) is not int or not start <= i < end or i in seen:
+            raise ValueError
+        seen.add(i)
+        if pending is not None and i not in pending:
+            continue
+        refs = edit.get("sources")
+        if (
+            not isinstance(refs, list)
+            or not 1 <= len(refs) <= 5
+            or not all(type(n) is int and n in ids for n in refs)
+        ):
+            raise ValueError
+        updated = clean_line(edit.get("text"), " ".join(rows[k][1] for k in refs))
+        following = turns[i + 1]["text"] if i + 1 < len(turns) else ""
+        if keep_exchange(turns[i]["text"], updated, following, i + 1 in boundaries):
+            changes[i] = {"text": updated, "sources": refs}
+    return changes
+
+
+def audit_issues(turns, start, end, ids, rows):
+    texts = [t["text"] for t in turns[:start]]
+    issues = {}
+    for i in range(start, end):
+        try:
+            text, _ = validate_turn(turns[i], i, ids, rows, texts, full=True)
+        except ValueError as exc:
+            issues[i] = str(exc)
+        else:
+            if text != turns[i]["text"]:
+                turns[i] = dict(turns[i], text=text)
+            texts.append(text)
+    return issues
 
 
 def audit(
@@ -238,47 +289,61 @@ def audit(
             "下一句只供衔接": turns[end]["text"] if end < len(turns) else "",
             "台词": [dict(id=i, **turns[i]) for i in range(start, end)],
         }
-        try:
-            if style:
-                batch["播音基调"] = style
-                for line in batch["台词"]:
-                    line["节"] = 1 + sum(0 < x <= line["id"] for x in boundaries)
-            reply = request(
-                send,
-                "review",
-                LISTEN + (direction.CUES if style else ""),
-                batch,
-                language,
-            )
-            edits = reply["turns"]
-            if not isinstance(edits, list):
-                raise TypeError
-            seen = set()
-            for edit in edits:
-                i = edit.get("id") if isinstance(edit, dict) else None
-                if type(i) is not int or not start <= i < end or i in seen:
-                    raise ValueError
-                seen.add(i)
-                refs = edit.get("sources")
-                if (
-                    not isinstance(refs, list)
-                    or not 1 <= len(refs) <= 5
-                    or not all(type(n) is int and n in ids for n in refs)
-                ):
-                    raise ValueError
-                updated = clean_line(
-                    edit.get("text"), " ".join(rows[k][1] for k in refs)
+        if style:
+            batch["播音基调"] = style
+            for line in batch["台词"]:
+                line["节"] = 1 + sum(0 < x <= line["id"] for x in boundaries)
+        cues = {}
+        pending = None
+        for attempt in range(3):
+            try:
+                reply = request(
+                    send,
+                    "review",
+                    LISTEN + (direction.CUES if style else ""),
+                    batch,
+                    language,
                 )
-                following = turns[i + 1]["text"] if i + 1 < len(turns) else ""
-                if keep_exchange(
-                    turns[i]["text"], updated, following, i + 1 in boundaries
-                ):
-                    corrected[i] = {"text": updated, "sources": refs}
-            if style and candidates is not None:
-                for i, event in direction.suggestions(reply, start, end).items():
-                    candidates[corrected[i]["text"]] = event
-        except (TypeError, KeyError, ValueError):
-            raise ConversionError("配音前的事实核查没有给出有效出处。") from None
+                # A malformed review cannot partially change the next attempt.
+                changes = reviewed_edits(
+                    reply, corrected, rows, ids, start, end, boundaries, pending
+                )
+            except (TypeError, KeyError, ValueError):
+                reason = (
+                    "请核对台词 id 和原文编号，不能重复、越界或添加没有依据的数字。"
+                )
+            else:
+                for i, change in changes.items():
+                    corrected[i] = change
+                    cues.pop(i, None)
+                if style:
+                    for i, event in direction.suggestions(reply, start, end).items():
+                        if pending is None or i in changes:
+                            cues[i] = event
+                pending = audit_issues(corrected, start, end, ids, rows)
+                if not pending:
+                    break
+                reason = "请仅修正列出的台词，保留原意、观点归属和依据。避免用他说、她说或主持人标签开头。"
+            if attempt == 2:
+                detail = (
+                    next(iter(pending.values())) if pending else "台词或出处编号无效。"
+                )
+                raise ConversionError(
+                    f"第 {start + 1}–{end} 句复核失败。{detail}"
+                ) from None
+            progress(f"正在自动修正第 {start + 1}–{end} 句 · {attempt + 1}/2")
+            batch = {
+                **batch,
+                "台词": [dict(line, **corrected[line["id"]]) for line in batch["台词"]],
+                "revision": f"第{attempt + 1}次反馈。{reason}",
+            }
+            if pending:
+                batch["需要修改"] = [
+                    {"id": i, "原因": why} for i, why in pending.items()
+                ]
+        if style and candidates is not None:
+            for i, event in cues.items():
+                candidates[corrected[i]["text"]] = event
         start = end
     return corrected
 
@@ -327,7 +392,7 @@ def balance(turns, chapters):
 
 def review_hints(script):
     """Find places worth rechecking. Never treat lexical overlap as proof."""
-    from .duet import read_number
+    from .audio_contract import read_number
 
     turns = script["turns"]
     for i, t in enumerate(turns):
@@ -356,10 +421,14 @@ def review_sections(script):
     )
 
 
+class AssemblyError(ConversionError):
+    """No individual model response is known to be at fault."""
+
+
 def compose(data, rows, sections, send, language, progress):
     if len(sections) < 5:
         raise ConversionError("整期有效内容不足，请核对文字稿。")
-    progress("正在编排整期提纲…")
+    advance(progress, "script", "正在编排整期提纲…")
     title, topics, style = outline(
         data["title"], sections, send, language, directed=True
     )
@@ -405,7 +474,7 @@ def compose(data, rows, sections, send, language, progress):
             except ValueError as exc:
                 if attempt == 3:
                     raise ConversionError(f"{label}未通过复核。{exc}") from None
-                progress(f"{label}自动修正 · {exc}")
+                progress(f"{label}自动修正 · {attempt + 1}/3")
                 material["revision"] = f"第{attempt + 1}次反馈。{exc}"
                 if isinstance(reply, dict) and isinstance(reply.get("turns"), list):
                     material["草稿"] = reply["turns"]
@@ -427,13 +496,21 @@ def compose(data, rows, sections, send, language, progress):
         style=style,
         candidates=candidates,
     )
-    turns = balance(turns, chapters)
-    try:
-        script = validate(
-            {"title": title, "turns": turns}, range(len(rows)), rows, full=True
-        )
-    except ValueError as exc:
-        raise ConversionError(f"整期复核未通过。{exc}") from None
+    # A handoff may expose a new lead-in, repeat a short line or exceed
+    # the turn limit. Only use it when the complete edited script still passes.
+    balanced_chapters = [dict(c) for c in chapters]
+    balanced = balance(turns, balanced_chapters)
+    for candidate, layout in ((balanced, balanced_chapters), (turns, chapters)):
+        try:
+            script = validate(
+                {"title": title, "turns": candidate}, range(len(rows)), rows, full=True
+            )
+        except ValueError as exc:
+            if candidate is turns:
+                raise AssemblyError(f"整期复核未通过。{exc}") from None
+        else:
+            chapters = layout
+            break
     script.update(
         chapters=chapters,
         full=True,

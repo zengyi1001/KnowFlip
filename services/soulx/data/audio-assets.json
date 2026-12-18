@@ -1,0 +1,278 @@
+[
+  {
+    "path": "soulx/upstream/LICENSE",
+    "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Podcast/5ac9c0e1cfe596396200c7d38e3fd53b7b3fbf4b/LICENSE",
+    "sha256": "83921907d208380c1e6628fb59f4cc0a40eb773ce7944107e1050b5e9d9bf957",
+    "size": 11363
+  },
+  {
+    "path": "soulx/upstream/example/audios/female_mandarin.wav",
+    "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Podcast/5ac9c0e1cfe596396200c7d38e3fd53b7b3fbf4b/example/audios/female_mandarin.wav",
+    "sha256": "2d9c43175b473b661f14b14d6418bc571b0214a544ee60ee5fe7947e30fff9ce",
+    "size": 482038
+  },
+  {
+    "path": "soulx/upstream/example/audios/male_mandarin.wav",
+    "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Podcast/5ac9c0e1cfe596396200c7d38e3fd53b7b3fbf4b/example/audios/male_mandarin.wav",
+    "sha256": "5db35e15da89c687eff5a421f120d2361ac6ae8c9e73bbdfb0db85549a5659f0",
+    "size": 661508
+  },
+  {
+    "path": "soulx/upstream/example/podcast_script/script_mandarin.json",
+    "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Podcast/5ac9c0e1cfe596396200c7d38e3fd53b7b3fbf4b/example/podcast_script/script_mandarin.json",
+    "sha256": "7736dd4c498868990bde16b316d578c0d412abfa1aea256328346e6f680e2a23",
+    "size": 1304
+  },
+  {
+    "path": "soulx/upstream/soulxpodcast/config.py",
+    "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Podcast/5ac9c0e1cfe596396200c7d38e3fd53b7b3fbf4b/soulxpodcast/config.py",
+    "sha256": "e910e32614c095d373b0225dcab97beea8516770c6591173e868296d3f7ce988",
+    "size": 4597
+  },
+  {
+    "path": "soulx/upstream/soulxpodcast/engine/__init__.py",
+    "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Podcast/5ac9c0e1cfe596396200c7d38e3fd53b7b3fbf4b/soulxpodcast/engine/__init__.py",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0
+  },
+  {
+    "path": "soulx/upstream/soulxpodcast/engine/llm_engine.py",
+    "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Podcast/5ac9c0e1cfe596396200c7d38e3fd53b7b3fbf4b/soulxpodcast/engine/llm_engine.py",
+    "sha256": "f953398ba0acabed257fd8ed94ce65d84837d67b2fd8710f190d67161efb58a9",
+    "size": 4658
+  },
+  {
+    "path": "soulx/upstream/soulxpodcast/models/modules/__init__.py",
+    "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Podcast/5ac9c0e1cfe596396200c7d38e3fd53b7b3fbf4b/soulxpodcast/models/modules/__init__.py",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0
+  },
+  {
+    "path": "soulx/upstream/soulxpodcast/models/modules/flow.py",
+    "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Podcast/5ac9c0e1cfe596396200c7d38e3fd53b7b3fbf4b/soulxpodcast/models/modules/flow.py",
+    "sha256": "4fb9c80fae23093146d364addcfda18276f4a5120e8186f8c4a1babbfccf6a00",
+    "size": 8243
+  },
+  {
+    "path": "soulx/upstream/soulxpodcast/models/modules/flow_components/__init__.py",
+    "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Podcast/5ac9c0e1cfe596396200c7d38e3fd53b7b3fbf4b/soulxpodcast/models/modules/flow_components/__init__.py",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0
+  },
+  {
+    "path": "soulx/upstream/soulxpodcast/models/modules/flow_components/estimator.py",
+    "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Podcast/5ac9c0e1cfe596396200c7d38e3fd53b7b3fbf4b/soulxpodcast/models/modules/flow_components/estimator.py",
+    "sha256": "013e97fe28ec7e2f4f4bd4608086291169bca9c419adf1a3ba28edd9a71f6d48",
+    "size": 38142
+  },
+  {
+    "path": "soulx/upstream/soulxpodcast/models/modules/flow_components/upsample_encoder.py",
+    "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Podcast/5ac9c0e1cfe596396200c7d38e3fd53b7b3fbf4b/soulxpodcast/models/modules/flow_components/upsample_encoder.py",
+    "sha256": "7ad3f659d9ea2859a7aa6ecf314b020f8eb52bd348ea4aac8df09392d583c8cc",
+    "size": 41201
+  },
+  {
+    "path": "soulx/upstream/soulxpodcast/models/modules/hifigan.py",
+    "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Podcast/5ac9c0e1cfe596396200c7d38e3fd53b7b3fbf4b/soulxpodcast/models/modules/hifigan.py",
+    "sha256": "bb52bfc710f35f4ebc61055dd48fa0677893e2454226a0b87dea31649457667b",
+    "size": 9903
+  },
+  {
+    "path": "soulx/upstream/soulxpodcast/models/modules/hifigan_components/__init__.py",
+    "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Podcast/5ac9c0e1cfe596396200c7d38e3fd53b7b3fbf4b/soulxpodcast/models/modules/hifigan_components/__init__.py",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0
+  },
+  {
+    "path": "soulx/upstream/soulxpodcast/models/modules/hifigan_components/layers.py",
+    "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Podcast/5ac9c0e1cfe596396200c7d38e3fd53b7b3fbf4b/soulxpodcast/models/modules/hifigan_components/layers.py",
+    "sha256": "8c46fc66e3d967a436371e42281ae60a401e4cb47e1e5c3b935ab1b94278903d",
+    "size": 16353
+  },
+  {
+    "path": "soulx/upstream/soulxpodcast/models/modules/sampler.py",
+    "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Podcast/5ac9c0e1cfe596396200c7d38e3fd53b7b3fbf4b/soulxpodcast/models/modules/sampler.py",
+    "sha256": "56f443ddd99190fbadc3a4e704f78c77b9d93d0cbccb3fdaa60a70015a852d0a",
+    "size": 10406
+  },
+  {
+    "path": "soulx/upstream/soulxpodcast/models/soulxpodcast.py",
+    "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Podcast/5ac9c0e1cfe596396200c7d38e3fd53b7b3fbf4b/soulxpodcast/models/soulxpodcast.py",
+    "sha256": "52b0ae15d5a8ef0a38cec53820301617ae3184a2db4bbbf682e38e793c0bafd2",
+    "size": 8362
+  },
+  {
+    "path": "soulx/upstream/soulxpodcast/utils/__init__.py",
+    "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Podcast/5ac9c0e1cfe596396200c7d38e3fd53b7b3fbf4b/soulxpodcast/utils/__init__.py",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0
+  },
+  {
+    "path": "soulx/upstream/soulxpodcast/utils/audio.py",
+    "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Podcast/5ac9c0e1cfe596396200c7d38e3fd53b7b3fbf4b/soulxpodcast/utils/audio.py",
+    "sha256": "bb3cd428981dca26a0da4a5b825e15e24200a0cd283fabca32087d40e5acd19d",
+    "size": 3725
+  },
+  {
+    "path": "soulx/upstream/soulxpodcast/utils/commons.py",
+    "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Podcast/5ac9c0e1cfe596396200c7d38e3fd53b7b3fbf4b/soulxpodcast/utils/commons.py",
+    "sha256": "511c68af354e37806c6246b720e30a009299ef73f9fa741dcc7b1e12beed8f03",
+    "size": 190
+  },
+  {
+    "path": "soulx/upstream/soulxpodcast/utils/dataloader.py",
+    "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Podcast/5ac9c0e1cfe596396200c7d38e3fd53b7b3fbf4b/soulxpodcast/utils/dataloader.py",
+    "sha256": "5d17a7c39e93d1b2a12f221590f1e075779356867d79e8d593ec9a5eb3f14c6f",
+    "size": 9702
+  },
+  {
+    "path": "soulx/upstream/soulxpodcast/utils/infer_utils.py",
+    "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Podcast/5ac9c0e1cfe596396200c7d38e3fd53b7b3fbf4b/soulxpodcast/utils/infer_utils.py",
+    "sha256": "7a7f933bc390c8ae4974f5efa5a5bd6bcd356bf7e8f0f1a75a45ed38df93b475",
+    "size": 3605
+  },
+  {
+    "path": "soulx/upstream/soulxpodcast/utils/parser.py",
+    "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Podcast/5ac9c0e1cfe596396200c7d38e3fd53b7b3fbf4b/soulxpodcast/utils/parser.py",
+    "sha256": "97e62add6b944c18bb21b36359013188ae6703d682e862af15b219b36587406a",
+    "size": 2656
+  },
+  {
+    "path": "soulx/upstream/soulxpodcast/utils/text.py",
+    "url": "https://raw.githubusercontent.com/Soul-AILab/SoulX-Podcast/5ac9c0e1cfe596396200c7d38e3fd53b7b3fbf4b/soulxpodcast/utils/text.py",
+    "sha256": "7ae0fbb03b65686b49854e56105e8bb8ff333e4efcbccfc1de0ff480c5bea30b",
+    "size": 2969
+  },
+  {
+    "path": "soulx/base/added_tokens.json",
+    "url": "https://huggingface.co/Soul-AILab/SoulX-Podcast-1.7B/resolve/7d381e3aa4f2ac9e23201b57957fd0499f8f2fd1/added_tokens.json",
+    "sha256": "10e2f6202182f7365aa055f358c20b46f0556fb655ce22424d77dc54cf8e7d65",
+    "size": 177957
+  },
+  {
+    "path": "soulx/base/campplus.onnx",
+    "url": "https://huggingface.co/Soul-AILab/SoulX-Podcast-1.7B/resolve/7d381e3aa4f2ac9e23201b57957fd0499f8f2fd1/campplus.onnx",
+    "sha256": "a6ac6a63997761ae2997373e2ee1c47040854b4b759ea41ec48e4e42df0f4d73",
+    "size": 28303423
+  },
+  {
+    "path": "soulx/base/config.json",
+    "url": "https://huggingface.co/Soul-AILab/SoulX-Podcast-1.7B/resolve/7d381e3aa4f2ac9e23201b57957fd0499f8f2fd1/config.json",
+    "sha256": "08b7051f4b4f78829ce38d714254b5f863df6f45aea611ed85ef1421425549a4",
+    "size": 726
+  },
+  {
+    "path": "soulx/base/flow.pt",
+    "url": "https://huggingface.co/Soul-AILab/SoulX-Podcast-1.7B/resolve/7d381e3aa4f2ac9e23201b57957fd0499f8f2fd1/flow.pt",
+    "sha256": "ff4c2f867674411e0a08cee702996df13fa67c1cd864c06108da88d16d088541",
+    "size": 450575567
+  },
+  {
+    "path": "soulx/base/generation_config.json",
+    "url": "https://huggingface.co/Soul-AILab/SoulX-Podcast-1.7B/resolve/7d381e3aa4f2ac9e23201b57957fd0499f8f2fd1/generation_config.json",
+    "sha256": "ae73728665698ea605899d4b91959fdc8ddb8a35869c2766d8bcd3d71265f3f8",
+    "size": 202
+  },
+  {
+    "path": "soulx/base/hift.pt",
+    "url": "https://huggingface.co/Soul-AILab/SoulX-Podcast-1.7B/resolve/7d381e3aa4f2ac9e23201b57957fd0499f8f2fd1/hift.pt",
+    "sha256": "3386cc880324d4e98e05987b99107f49e40ed925b8ecc87c1f4939432d429879",
+    "size": 83390254
+  },
+  {
+    "path": "soulx/base/merges.txt",
+    "url": "https://huggingface.co/Soul-AILab/SoulX-Podcast-1.7B/resolve/7d381e3aa4f2ac9e23201b57957fd0499f8f2fd1/merges.txt",
+    "sha256": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5",
+    "size": 1671853
+  },
+  {
+    "path": "soulx/base/model-00001-of-00003.safetensors",
+    "url": "https://huggingface.co/Soul-AILab/SoulX-Podcast-1.7B/resolve/7d381e3aa4f2ac9e23201b57957fd0499f8f2fd1/model-00001-of-00003.safetensors",
+    "sha256": "cf360d0e58425cd7f4b9e3d8c870bd283bb3d0f7df7c5e38b832da4bf819204f",
+    "size": 1987182376
+  },
+  {
+    "path": "soulx/base/model-00002-of-00003.safetensors",
+    "url": "https://huggingface.co/Soul-AILab/SoulX-Podcast-1.7B/resolve/7d381e3aa4f2ac9e23201b57957fd0499f8f2fd1/model-00002-of-00003.safetensors",
+    "sha256": "dc178158351aae62c6c7366f2d452c38de9971f7bfcc20bfa31a1904cbb83f4f",
+    "size": 1484936040
+  },
+  {
+    "path": "soulx/base/model-00003-of-00003.safetensors",
+    "url": "https://huggingface.co/Soul-AILab/SoulX-Podcast-1.7B/resolve/7d381e3aa4f2ac9e23201b57957fd0499f8f2fd1/model-00003-of-00003.safetensors",
+    "sha256": "b5c932848d348967c9de240c4bf36c7a7ac414efef2ed4c06ed7c0497a23c70f",
+    "size": 653262976
+  },
+  {
+    "path": "soulx/base/model.safetensors.index.json",
+    "url": "https://huggingface.co/Soul-AILab/SoulX-Podcast-1.7B/resolve/7d381e3aa4f2ac9e23201b57957fd0499f8f2fd1/model.safetensors.index.json",
+    "sha256": "e136a4548dc5de9114c4e07587d175912b378b0bf11972c23f13e098219c2ed7",
+    "size": 25604
+  },
+  {
+    "path": "soulx/base/soulxpodcast_config.json",
+    "url": "https://huggingface.co/Soul-AILab/SoulX-Podcast-1.7B/resolve/7d381e3aa4f2ac9e23201b57957fd0499f8f2fd1/soulxpodcast_config.json",
+    "sha256": "9757d3ad2c93663ae9427b8b908737d8a490178d3fbd54a278be5e9dd6400e39",
+    "size": 735
+  },
+  {
+    "path": "soulx/base/special_tokens_map.json",
+    "url": "https://huggingface.co/Soul-AILab/SoulX-Podcast-1.7B/resolve/7d381e3aa4f2ac9e23201b57957fd0499f8f2fd1/special_tokens_map.json",
+    "sha256": "2d080bb078d5e58b6df3eddd97a530d7f2d480875547051c79825d0d95feb515",
+    "size": 625
+  },
+  {
+    "path": "soulx/base/tokenizer.json",
+    "url": "https://huggingface.co/Soul-AILab/SoulX-Podcast-1.7B/resolve/7d381e3aa4f2ac9e23201b57957fd0499f8f2fd1/tokenizer.json",
+    "sha256": "89775a37a9816a290ea861b4fa452492a0b99a73396ad86663ca443073df6edd",
+    "size": 12874401
+  },
+  {
+    "path": "soulx/base/tokenizer_config.json",
+    "url": "https://huggingface.co/Soul-AILab/SoulX-Podcast-1.7B/resolve/7d381e3aa4f2ac9e23201b57957fd0499f8f2fd1/tokenizer_config.json",
+    "sha256": "0f1cf1126d52dab271a2af19816a315382e87d1f1d763891d8e9bd6ef56e6cf3",
+    "size": 1378973
+  },
+  {
+    "path": "soulx/base/vocab.json",
+    "url": "https://huggingface.co/Soul-AILab/SoulX-Podcast-1.7B/resolve/7d381e3aa4f2ac9e23201b57957fd0499f8f2fd1/vocab.json",
+    "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+    "size": 2776833
+  },
+  {
+    "path": "soulx/cache/s3tokenizer/speech_tokenizer_v2_25hz.onnx",
+    "url": "https://www.modelscope.cn/models/iic/CosyVoice2-0.5B/resolve/master/speech_tokenizer_v2.onnx",
+    "sha256": "d43342aa12163a80bf07bffb94c9de2e120a8df2f9917cd2f642e7f4219c6f71",
+    "size": 496082973
+  },
+  {
+    "path": "whisper/config.json",
+    "url": "https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/config.json",
+    "sha256": "b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828",
+    "size": 2370
+  },
+  {
+    "path": "whisper/model.bin",
+    "url": "https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/model.bin",
+    "sha256": "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671",
+    "size": 483546902
+  },
+  {
+    "path": "whisper/tokenizer.json",
+    "url": "https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/tokenizer.json",
+    "sha256": "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab",
+    "size": 2203239
+  },
+  {
+    "path": "whisper/vocabulary.txt",
+    "url": "https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/vocabulary.txt",
+    "sha256": "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913",
+    "size": 459861
+  },
+  {
+    "path": "sense.tar.bz2",
+    "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2",
+    "sha256": "7d1efa2138a65b0b488df37f8b89e3d91a60676e416f515b952358d83dfd347e",
+    "size": 163002883
+  }
+]

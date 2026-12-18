@@ -50,7 +50,7 @@ class ReleaseTests(unittest.TestCase):
         project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
         self.assertEqual(project["license"], "AGPL-3.0-only")
         self.assertIn("END OF TERMS AND CONDITIONS", (ROOT / "LICENSE").read_text())
-        ref = "main" if "-dev." in __version__ else f"v{__version__}"
+        ref = "main" if "-" in __version__ else f"v{__version__}"
         for name in ("NOTICE.md", "src/paperflow/templates/index.html"):
             self.assertIn(f"zengyi1001/KnowFlip/tree/{ref}", (ROOT / name).read_text())
 
@@ -85,8 +85,10 @@ class ReleaseTests(unittest.TestCase):
             for pat in (
                 "*.py",
                 "templates/index.html",
+                "templates/settings.html",
                 "static/*.js",
                 "static/style.css",
+                "static/settings.css",
                 "static/readpetal.svg",
                 "static/spiral.jpg",
                 "static/preview-before.jpg",

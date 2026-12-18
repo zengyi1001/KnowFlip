@@ -34,4 +34,4 @@
 
 ## 从节目到文字稿与中文播客
 
-[链接识别](../src/paperflow/share.py)提取公开链接，[导入任务](../src/paperflow/import_jobs.py)在子进程内获取字幕或调用本机转写。时间标记随文字稿进入阅读版。[整期编排](../src/paperflow/episode.py)和[脚本复核](../src/paperflow/episode_editor.py)处理原文依据，[语气控制](../src/paperflow/direction.py)向[本机合成](../src/paperflow/soulx.py)提供表演提示。修改已生成的台词可以跳过编稿直接重配音。参见[运行条件](media.md)。
+[链接识别](../src/paperflow/share.py)提取公开链接，[导入任务](../src/paperflow/import_jobs.py)在子进程内获取字幕或调用本机转写。时间标记随文字稿进入阅读版。[整期编排](../src/paperflow/episode.py)和[脚本复核](../src/paperflow/episode_editor.py)处理原文依据，[语气控制](../src/paperflow/direction.py)提供表演提示。[音频客户端](../src/paperflow/audio_provider.py)通过 HTTP 调用用户选择的逐句配音或双人对谈接口。[全局设置](../src/paperflow/audio_settings.py)独立于项目，任务只持有配置版本号。[SoulX 服务](../services/soulx/README.md)独立部署，插件不启动模型进程。修改已生成的台词可以跳过编稿直接重配音。参见[运行条件](media.md)。

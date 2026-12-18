@@ -1,0 +1,125 @@
+/* The category rail stays put while the selected pane scrolls. */
+#settings-dialog {
+  --inset:clamp(22px,3vw,34px);
+  width:min(860px,95vw);
+  height:min(704px,92dvh);
+  max-width:100vw;
+  max-height:100dvh;
+  padding:0;
+  overflow:hidden;
+  border:1px solid #e2e1ef;
+  border-radius:22px;
+  box-shadow:0 18px 80px #18163230;
+}
+#settings-dialog::backdrop { background:#18163459; backdrop-filter:blur(3px) }
+.settings-shell { display:grid; grid-template-columns:clamp(184px,23vw,224px) minmax(0,1fr); height:100%; position:relative }
+.settings-rail { display:flex; flex-direction:column; min-height:0; background:#f7f7fc; border-right:1px solid var(--border); padding:0 14px }
+#settings-title { flex:none; height:78px; gap:10px; padding:0 10px; font-size:1.28rem }
+#settings-categories { overflow-y:auto; padding:4px; margin:0 -4px; overscroll-behavior:contain }
+#settings-categories h3 { color:var(--muted); font-size:.79rem; margin:25px 12px 8px; font-weight:500 }
+#settings-categories h3:first-child { margin-top:4px }
+#settings-categories button { width:100%; min-height:46px; margin:2px 0; border-radius:11px; padding:8px 13px; gap:12px; color:#4c4e65; font-size:.95rem; line-height:1.5; justify-content:flex-start; text-align:left }
+#settings-categories svg { width:20px; height:20px; flex:none }
+#settings-categories button > span { display:flex }
+#settings-categories button > span:last-child { display:none }
+#settings-categories button.modified:after { content:""; width:6px; height:6px; border-radius:50%; background:var(--accent); margin-left:auto }
+#settings-categories button:hover { background:#eeeef7 }
+#settings-categories button[aria-current] { color:var(--active); background:#e9e6ff; font-weight:600 }
+.settings-brand { margin-top:auto; padding:24px 13px; color:var(--muted); font-size:.93rem; font-weight:650; letter-spacing:-.025em }
+.settings-content { display:flex; flex-direction:column; min-height:0; min-width:0 }
+.settings-heading { padding:24px 62px 6px var(--inset); display:flex; align-items:center; gap:5px }
+#settings-section { font-size:1.24rem; line-height:1.55; outline:none }
+#settings-close,#settings-back { width:40px; height:40px; color:#60637b; border-radius:10px; flex:none }
+#settings-close { position:absolute; top:19px; right:20px }
+#settings-back { display:none }
+#settings-close:hover,#settings-back:hover { background:var(--canvas) }
+#settings-scroll { flex:1; padding:0 var(--inset) 18px; overflow:auto; overscroll-behavior:contain; scroll-padding-block:10px }
+#settings-scroll p,#settings-scroll small { margin:0; font-size:.88rem; line-height:1.65; color:var(--muted); text-wrap:pretty }
+#settings-scroll section > p:first-child { margin-bottom:20px }
+#settings-scroll h3 { margin:24px 0 7px; font-size:.96rem }
+#settings-scroll legend,#settings-scroll label:not(.segmented label) { font-size:.93rem; font-weight:550 }
+#settings-scroll small { margin-top:4px; font-size:.82rem; font-weight:400 }
+#settings-scroll .segmented { margin:9px 0 0; gap:10px }
+#settings-scroll .segmented.two { grid-template-columns:1fr 1fr }
+#settings-scroll fieldset:last-of-type { margin-bottom:20px }
+#settings-scroll .preference-row { width:100%; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:15px 0; margin:0; border-top:1px solid var(--border); min-height:62px; font-size:.94rem; line-height:1.5; text-align:left }
+#settings-scroll button.preference-row { margin-top:24px; font-weight:550; color:var(--active) }
+#settings-scroll button.preference-row:hover { color:var(--ink) }
+#settings-model { color:var(--muted); margin-left:auto; font-size:.86rem; font-weight:400; overflow-wrap:anywhere }
+.type-sample { display:grid; place-items:end center; background:linear-gradient(115deg,#efeffb,#e9e9fb 45%,#f4f2ff); padding:16px 20px 0; border:1px solid #e5e5f6; border-radius:13px; overflow:hidden }
+.type-sample > div { position:relative; width:min(100%,396px); padding:16px 24px; background:white; border-radius:8px 8px 0 0; box-shadow:0 4px 18px #42378518; font-family:Georgia,"Songti SC","Noto Serif CJK SC",serif }
+.type-sample > div:before { content:""; position:absolute; top:0; right:22px; width:14px; height:23px; background:var(--accent); clip-path:polygon(0 0,100% 0,100% 100%,50% 74%,0 100%) }
+.type-sample strong { display:block; font-size:1.04rem; margin-bottom:6px }
+#settings-scroll #type-example { color:#36374c; text-wrap:wrap }
+#settings-scroll select,#audio-form input:not([type=checkbox]) { min-width:0; height:44px; padding:0 12px; background:white; color:var(--ink); border:1px solid #c2c4d7; border-radius:9px; font-family:inherit; font-size:.93rem; font-weight:400 }
+#settings-scroll select { min-width:126px; cursor:pointer }
+#audio-form { display:grid; gap:15px }
+#audio-form label { display:grid; gap:7px; min-width:0 }
+#audio-form input:not([type=checkbox]),#audio-form select { width:100% }
+#audio-form input:disabled { background:#f4f5fb }
+#settings-scroll #audio-forget { display:flex; align-items:center; min-height:36px; margin-top:-10px; font-weight:400; font-size:.86rem }
+#audio-forget input { accent-color:var(--accent); width:18px; height:18px; margin:0 }
+#audio-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px }
+#settings-scroll #audio-endpoint { margin-top:-10px }
+#audio-clear { min-height:40px; color:#9f3926; font-size:.88rem; justify-self:start }
+#audio-clear:hover,#reset-section:hover { text-decoration:underline }
+.settings-foot { padding:14px var(--inset); border-top:1px solid var(--border) }
+#settings-error { color:#9b351d; margin-bottom:10px; font-size:.86rem; overflow-wrap:anywhere }
+#settings-error:empty { display:none }
+.settings-actions { display:flex; align-items:center; justify-content:flex-end; gap:10px }
+.settings-actions button { padding:0 20px; min-height:44px; font-size:.91rem; font-weight:550; border-radius:10px }
+#settings-cancel { border:1px solid var(--border) }
+#settings-cancel:hover { background:var(--canvas) }
+#settings-save { background:var(--accent); color:white }
+#settings-save:enabled:hover { background:var(--active) }
+#reset-section { margin-right:auto; padding:0; font-weight:400; color:var(--muted); font-size:.85rem }
+@media(max-width:1020px) {
+  .bar #settings-open [data-icon] { display:inline-flex; font-size:20px }
+  #settings-open span:last-child { display:none }
+  #settings-open { min-width:32px }
+}
+@media(max-width:680px) {
+  #settings-dialog { --inset:20px; width:min(100vw,520px); height:min(100dvh,800px); border-radius:16px }
+  .settings-shell { display:block }
+  .settings-rail,.settings-content { height:100% }
+  .settings-rail { display:none; padding:0 18px; border-right:none }
+  .at-index .settings-rail { display:flex }
+  .at-index .settings-content { display:none }
+  #settings-categories button { background:white; margin-block:4px; min-height:52px }
+  #settings-categories button[aria-current] { background:white; color:var(--ink); font-weight:400 }
+  #settings-categories button > span:last-child { display:flex; margin-left:auto; color:var(--muted) }
+  #settings-categories button.modified:after { margin-left:0 }
+  #settings-title { height:66px; padding:0 4px }
+  .settings-heading { padding:12px 54px 12px 8px }
+  #settings-section { font-size:1.12rem }
+  #settings-back { display:flex }
+  #settings-close { top:12px; right:12px }
+  #settings-scroll .preference-row { gap:9px }
+  #settings-scroll select { min-width:108px; max-width:100% }
+  #settings-scroll select,#audio-form input:not([type=checkbox]) { font-size:1rem }
+  #settings-scroll .segmented { gap:6px }
+  .type-sample { padding:12px 12px 0 }
+  .type-sample > div { padding:14px 16px }
+  .settings-actions { gap:8px }
+  .settings-actions button { padding-inline:12px; font-size:.86rem }
+  #reset-section { padding:0; font-size:.8rem }
+  .settings-foot { padding-bottom:max(12px,env(safe-area-inset-bottom)) }
+}
+@media(max-width:520px) {
+  #settings-dialog { border-radius:0; height:100dvh; border:none }
+}
+@media(max-width:360px) {
+  #settings-dialog { --inset:14px }
+  .settings-actions button { padding-inline:9px }
+  #reset-section { padding:0 }
+}
+#settings-title img { flex:none; width:28px; height:28px }
+#settings-index-save { display:none }
+#reset-section:disabled { color:var(--muted); opacity:.78 }
+#settings-save:disabled { opacity:1; color:#67697d; background:#edeef5 }
+#settings-save:disabled:hover { color:#67697d }
+@media(max-width:680px) {
+  #settings-index-save { display:block; flex:none; min-height:44px; padding:0 16px; color:white; font-weight:550; background:var(--accent); border-radius:10px; margin:14px 0 max(18px,env(safe-area-inset-bottom)) }
+  .settings-rail:has(#settings-index-save:not([hidden])) .settings-brand { display:none }
+  #settings-categories { flex:1 }
+}

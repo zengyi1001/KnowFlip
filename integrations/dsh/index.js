@@ -1,4 +1,4 @@
-import { studyBridge } from './model.js'
+import { studyBridge } from './model.js?guide=3'
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { request } from 'node:http'
@@ -86,7 +86,7 @@ export function desktopService(python, getContext) {
     if (ready) return ready
     const worker = spawn(command.python, command.args, {
       cwd: '/tmp', stdio: ['pipe', 'pipe', 'ignore'],
-      env: { PATH: '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin', LANG: 'en_US.UTF-8' },
+      env: { HOME: homedir(), PATH: '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin', LANG: 'en_US.UTF-8' },
     })
     child = worker
     ready = new Promise((resolve, reject) => {

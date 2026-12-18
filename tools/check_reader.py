@@ -848,8 +848,16 @@ with workbench() as (url, entry), sync_playwright() as pw:
         p.set_viewport_size({"width": 1190, "height": 820})
         p.unroute("**/api/import/job")
         with (
-            patch.dict(app.config, DSH_SOCKET="/nonexistent"),
-            patch("paperflow.duet.available", return_value="dsh"),
+            patch.dict(app.config, DSH_SOCKET="/nonexistent", PAPERFLOW_DESKTOP=True),
+            patch(
+                "paperflow.audio_settings.public",
+                return_value={
+                    "revision": "mock",
+                    "base_url": "https://example.org/v1",
+                    "protocol": "speech",
+                    "model": "demo",
+                },
+            ),
         ):
             p.reload()
         clip = io.BytesIO()
@@ -867,22 +875,37 @@ with workbench() as (url, entry), sync_playwright() as pw:
             if route.request.method == "DELETE":
                 route.fulfill(status=204)
             else:
-                route.fulfill(json=outcomes.pop(0))
+                payload = outcomes.pop(0)
+                route.fulfill(
+                    status=202 if "progress" in payload else 200, json=payload
+                )
 
         p.route("**/api/duet", voice)
         p.route("**/api/import/job", poll_voice)
-        p.set_input_files(
-            "#file",
-            {
-                "name": "demo-voice.pdf",
-                "mimeType": "application/pdf",
-                "buffer": example(),
-            },
-        )
-        done()
-        page, quote = p.evaluate("result.paper.passages[0]")
+        click("[aria-controls=study]")
+        assert p.is_visible("#study #study-audio")
+        assert p.is_hidden("#duet")
+        p.check("#study-audio")
+        assert p.is_hidden("#duet-run") and p.is_visible("#drop")
+        assert "接下来导入" in p.inner_text("#consent-auto")
+        p.keyboard.press("Escape")
+        assert not p.is_checked("#study-audio")
+        p.check("#study-audio")
+        click("#duet-allow")
+        assert p.is_hidden("#duet-run") and p.is_hidden("#remove")
+        p.check("#duet [value=relaxed]")
+        p.check("#duet [value=slow]")
+        assert not requests and not p.is_visible("#duet-consent")
+        assert p.evaluate("""() => {
+            const form = new FormData(options);
+            return !form.has("style") && !form.has("speed") && !selectedStudyTools();
+        }""")
+        assert p.inner_text("#enabled") == "1"
+        page, quote = 1, "旋涡星系中明亮的旋臂"
         script = {
             "title": "从星系结构谈起",
+            "style": "relaxed",
+            "speed": "slow",
             "source_kind": "paper",
             "duration": 1,
             "credit": "测试配音",
@@ -897,18 +920,81 @@ with workbench() as (url, entry), sync_playwright() as pw:
             "evidence": {"0": {"page": page, "text": quote}},
         }
         ok = {"script": script, "mp3": base64.b64encode(clip.getvalue()).decode()}
-        outcomes.extend([{"error": "本机配音未完成", "script": script}, ok, ok])
-        click("#duet-run")
-        assert not requests
-        click("#duet-allow")
+        started = p.evaluate("Date.now()") - 25000
+
+        def step(phase, text, n, kind="step"):
+            return {
+                "at": started + n * 1000,
+                "text": text,
+                "phase": phase,
+                "kind": kind,
+            }
+
+        events = [
+            step("source", "准备论文原文", 0, "start"),
+            step("source", "正在通读论文 · 1/1", 1),
+            step("script", "正在编写论文解读 · 1/1", 3),
+            step("script", "正在核对台词和原文 · 1/1", 8),
+            step("script", "对谈稿已就绪 · 2 句", 13, "ready"),
+            step("voice", "正在合成 SoulX 双人对谈 · 1/2", 15),
+        ]
+        active = {"timeline": events, "progress": events[-1]["text"]}
+        retry = [
+            step("script", "准备核对已有稿件", 20, "start"),
+            step("voice", "正在连接配音服务…", 21),
+            step("verify", "正在检查音频时长…", 22),
+            step("verify", "播客生成完成", 23, "done"),
+        ]
+        outcomes.extend(
+            [
+                active,
+                active,
+                {
+                    "error": "本机配音未完成",
+                    "script": script,
+                    "timeline": [*events, step("voice", "本次生成未完成", 19, "error")],
+                },
+                {**ok, "timeline": retry},
+                ok,
+            ]
+        )
+        source = {
+            "name": "demo-voice.pdf",
+            "mimeType": "application/pdf",
+            "buffer": example(),
+        }
+        with p.expect_file_chooser() as chooser:
+            click("#drop")
+        chooser.value.set_files(source)
+        p.wait_for_selector("#production-current:has-text('1/2')")
+        assert p.inner_text("#production-steps [aria-current]") == "双人配音"
+        click("#production summary")
+        assert p.locator("#production-events li").count() == len(events)
+        assert "核对台词" in p.inner_text("#production-events")
+        check_width()
+        capture(p, "production.png")
         p.wait_for_selector("#duet-retry")
+        assert "双人配音" in p.inner_text("#production-current")
+        assert p.inner_text("#production-note") == "本机配音未完成"
+        assert p.inner_text("#remove") == "新建任务"
+        assert len(requests) == 1 and requests[0].post_data_json["style"] == "relaxed"
+        assert requests[0].post_data_json["speed"] == "slow"
+        assert not p.is_checked("#use-model") and p.is_hidden("#pending")
+        print("single paper picker and automatic one-time consent passed")
         assert p.is_enabled("#download")
         assert (
             "x-paperflow-ai" in requests[0].headers
             and "paper" in requests[0].post_data_json
         )
         click("#duet-retry")
-        p.wait_for_selector("#duet-title")
+        click("#duet-allow")
+        p.wait_for_selector("#duet-player")
+        assert p.inner_text("#production-current") == "播客生成完成"
+        assert p.locator("#production-steps [data-step=done]").count() == 3
+        assert p.locator("#production-events li").count() == len(events) + 1 + len(
+            retry
+        )
+        assert "timeline" not in requests[-1].post_data_json["draft"]
         assert "x-paperflow-ai" not in requests[-1].headers
         click("#duet-text")
         click("#duet-turns summary")
@@ -920,6 +1006,7 @@ with workbench() as (url, entry), sync_playwright() as pw:
         click("#listen")
         p.check("#duet [value=fast]")
         click("#duet-retime")
+        click("#duet-allow")
         p.wait_for_selector("#duet-progress:text-is('准备节目原稿…')", state="hidden")
         assert len(requests) == 3 and "x-paperflow-ai" not in requests[-1].headers
         assert (
@@ -929,5 +1016,205 @@ with workbench() as (url, entry), sync_playwright() as pw:
         print(
             "paper playback, consent, voice recovery, page citations and offline retiming passed"
         )
+        click("#remove")
+        p.wait_for_selector("#drop")
+        intro()
+        assert not p.is_checked("#study-audio")
+        assert (
+            p.is_hidden("#production")
+            and not p.locator("#production-events li").count()
+        )
+        assert p.evaluate("Array.from(recent.values()).some(x=>x.info.duet)")
+        p.set_input_files("#file", source)
+        done()
+        assert len(requests) == 3
+        click("[aria-controls=study]")
+        p.check("#study-audio")
+        click("#duet-consent .dismiss")
+        assert not p.is_checked("#study-audio") and len(requests) == 3
+        p.check("[name=vocabulary]")
+        p.check("#study-audio")
+        click("#duet-allow")
+        assert not p.is_hidden("#pending") and len(requests) == 3
+        outcomes.append(ok)
+        click("#apply")
+        p.wait_for_selector("#duet-player")
+        assert len(requests) == 4
+        click("#read")
+        click("[aria-controls=layout]")
+        p.check('[name=size][value="15"]')
+        done()
+        assert len(requests) == 4
+        click("#remove")
+        p.wait_for_selector("#drop")
+        click("[aria-controls=study]")
+        p.check("#study-audio")
+        click("#duet-allow")
+        click("#projects-open")
+        p.locator("#project-list article").filter(
+            has_text="demo-voice.pdf"
+        ).first.locator("button").first.click()
+        p.wait_for_selector("#duet-player")
+        assert len(requests) == 4 and p.evaluate("paperPermit===null")
+        print("new task retains recent results and clears podcast consent passed")
+        # A new desktop user can set defaults before configuring speech.
+        import tempfile
+
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.dict(app.config, DSH_SOCKET="/nonexistent", PAPERFLOW_DESKTOP=True),
+            patch(
+                "paperflow.audio_settings.location",
+                return_value=Path(tmp) / "audio.json",
+            ),
+        ):
+            # No remote inference or downloads in CI.
+            with (
+                patch.dict(
+                    app.config, DSH_SOCKET="/nonexistent", PAPERFLOW_DESKTOP=True
+                ),
+                patch("paperflow.import_jobs.runtime", None),
+            ):
+                p.reload()
+            click("#settings-open")
+            assert p.is_visible("#reading-defaults")
+            assert p.is_disabled("#settings-save")
+            assert p.locator("#settings-title img").bounding_box()["width"] == 28
+            before_size = p.locator("#type-example").evaluate(
+                "e=>getComputedStyle(e).fontSize"
+            )
+            p.check("[name=default-size][value='15']")
+            assert before_size != p.locator("#type-example").evaluate(
+                "e=>getComputedStyle(e).fontSize"
+            )
+            click("[aria-controls=study-defaults]")
+            p.check("[name=default-vocabulary]")
+            click("[aria-controls=podcast-defaults]")
+            p.check("[name=default-speed][value=fast]")
+            click("#model-shortcut")
+            assert p.is_visible("#audio-model")
+            click("[aria-controls=reading-defaults]")
+            assert p.is_checked("[name=default-size][value='15']")
+            click("#settings-save")
+            assert p.is_checked("[name=size][value='15']")
+            assert p.is_checked("[name=vocabulary]")
+            assert p.is_checked("#duet [value=fast]")
+            assert not p.is_checked("#use-model")
+            click("#settings-open")
+            click("#reset-section")
+            assert p.is_checked("[name=default-size][value='13']")
+            click("#settings-cancel")
+            assert p.is_checked("[name=size][value='15']")
+            p.reload()
+            assert p.is_checked("[name=size][value='15']")
+            assert p.is_checked("[name=vocabulary]")
+            assert not (Path(tmp) / "audio.json").exists()
+            click("#media-tab")
+            media_frame = p.frame_locator("#media-space")
+            media_frame.locator("#voice-open").wait_for()
+            assert media_frame.locator("[name=size][value='15']").is_checked()
+            assert media_frame.locator("#duet [value=fast]").is_checked()
+            media_frame.locator("#voice-open").click()
+            assert p.is_visible("#audio-model")
+            click("#settings-close")
+            click("#paper-tab")
+            print(
+                "settings navigation, preview, preference isolation and cancellation passed"
+            )
+            p.set_viewport_size({"width": 390, "height": 860})
+            p.set_input_files(
+                "#file",
+                {
+                    "name": "draft.pdf",
+                    "mimeType": "application/pdf",
+                    "buffer": example(),
+                },
+            )
+            done()
+            click("[aria-controls=study]")
+            outcomes.extend(
+                [
+                    {
+                        "script": script,
+                        "script_only": True,
+                        "timeline": [
+                            *events[:5],
+                            step("script", "对谈稿生成完成", 13, "done"),
+                        ],
+                    },
+                    ok,
+                ]
+            )
+            p.check("#study-audio")
+            click("#duet-allow")
+            p.wait_for_selector("#script-excerpt")
+            assert p.is_visible("#study #voice-open")
+            assert p.is_hidden("#pace-choice")
+            click("#settings-open")
+            assert p.is_visible("#settings-categories")
+            click("[aria-controls=reading-defaults]")
+            click("#reset-section")
+            click("#settings-back")
+            click("#settings-index-save")
+            assert p.is_checked("[name=size][value='15']")
+            assert media_frame.locator("[name=size][value='13']").is_checked()
+            click("#voice-open")
+            check_width()
+            click("#settings-close")
+            assert p.is_hidden("#duet-download") and p.is_hidden("#duet-player")
+            check_width()
+            with p.expect_download() as download:
+                click("#script-download")
+            assert "出处" in download.value.path().read_text(encoding="utf-8-sig")
+            click("#save-project")
+            p.wait_for_selector("#save-status:visible")
+            with (
+                patch.dict(
+                    app.config, DSH_SOCKET="/nonexistent", PAPERFLOW_DESKTOP=True
+                ),
+                patch("paperflow.import_jobs.runtime", None),
+            ):
+                p.reload()
+            click("#projects-open")
+            p.fill("#project-search", "draft.pdf")
+            p.locator("#project-list article").filter(
+                has_text="中文对谈稿"
+            ).first.locator("button").first.click()
+            p.wait_for_selector("#script-excerpt")
+            assert p.is_checked("#study-audio") and p.is_visible("#study #duet")
+            assert p.inner_text("#production-current") == "对谈稿生成完成"
+            assert p.locator("#production-steps [data-step=done]").count() == 2
+            click("#production summary")
+            assert "核对台词" in p.inner_text("#production-events")
+            check_width()
+            capture(p, "saved-production.png")
+            print("live stage, failure, voice retry and saved production log passed")
+            click("#voice-open")
+            p.fill("[name=base_url]", "https://example.org/v1")
+            p.fill("[name=model]", "test-voice")
+            p.fill("[name=female]", "voice-a")
+            p.fill("[name=male]", "voice-b")
+            p.fill("[name=token]", "fixture-secret")
+            check_width()
+            capture(p, "audio-settings.png")
+            click("#settings-save")
+            p.wait_for_selector("#voice-from-script")
+            click("#settings-open")
+            click("[aria-controls=audio-model]")
+            assert p.input_value("[name=token]") == ""
+            assert "fixture-secret" not in p.evaluate("JSON.stringify(localStorage)")
+            click("#settings-close")
+            click("#voice-from-script")
+            assert "example.org" in p.inner_text("#consent-voice")
+            click("#duet-allow")
+            p.wait_for_selector("#duet-player")
+            assert (
+                "draft" in requests[-1].post_data_json
+                and "x-paperflow-ai" not in requests[-1].headers
+            )
+            check_width()
+            print(
+                "mobile script export, saved draft, shared audio settings, consent and playback passed"
+            )
     assert not errors, errors
     b.close()

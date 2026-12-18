@@ -7,7 +7,7 @@ import pymupdf
 from paperflow import Block, Paper, SourceAnchor
 from paperflow.application import checked_generate
 from paperflow.chapter_context import MAX_BYTES, batches, size
-from paperflow.model_study import enrich, guide_for, supported_summary
+from paperflow.model_study import enrich, guide_for, paper_guide_for, supported_summary
 from paperflow.profile import Profile
 from paperflow.sample import example
 from paperflow.study import Plan, StudyOptions, study
@@ -109,6 +109,71 @@ class ModelStudy(unittest.TestCase):
             self.assertEqual(report["models"]["dsh"]["paper_guide"], "missing")
             self.assertEqual(report["models"]["dsh"]["summaries"], 1)
 
+    def test_recover_only_missing_overview_and_keep_chapters(self):
+        send = Mock(
+            side_effect=[
+                {
+                    "chapters": [
+                        {
+                            "id": 0,
+                            "guide": {
+                                "topic": "旋臂为什么难以保持舒展？",
+                                "claim": "若旋臂由同一群恒星组成，多次旋转后会逐渐缠紧。",
+                                "sources": [1],
+                            },
+                        }
+                    ]
+                },
+                {"paper_guide": {"text": LEAD, "sources": [10000, 10001]}},
+            ]
+        )
+        edition, outputs, report = checked_generate(
+            example(), options=ALL, study_model=send
+        )
+        stats = report["models"]["dsh"]
+        self.assertEqual(
+            (stats["paper_guide"], stats["summaries"], stats["batches"]),
+            ("ready", 1, 2),
+        )
+        self.assertEqual(
+            send.call_args.args[0],
+            {
+                "retry_guide": True,
+                "paper_guide": send.call_args_list[0].args[0]["paper_guide"],
+            },
+        )
+        self.assertEqual(sum(b.text == LEAD for b in edition.blocks), 1)
+        with pymupdf.open(stream=outputs["reading"].data) as doc:
+            text = "".join("".join(p.get_text().split()) for p in doc)
+            self.assertLess(text.index("全文导读"), text.index("摘要"))
+
+    def test_overview_links_exact_definition_without_authorizing_other_numbers(self):
+        refs = {
+            0: SimpleNamespace(block=0, text="The study considers star clusters."),
+            1: SimpleNamespace(block=1, text="The survey measured rotation."),
+            2: SimpleNamespace(
+                block=2, text="The Observation to Orbit (O2O) survey measured 27 stars."
+            ),
+        }
+        guide = {"text": LEAD + "研究采用了 O2O 数据。", "sources": [0, 1]}
+
+        def check(**changes):
+            return paper_guide_for({**guide, **changes}, refs, [0])
+
+        self.assertEqual(check()[1], list(refs.values()))
+        for extra in ("共2组。", "共27组。", "也采用了 X2X。"):
+            self.assertIsNone(check(text=guide["text"] + extra))
+        self.assertIsNone(check(sources=[0]))
+        self.assertIsNone(check(sources=[1]))
+        refs[3] = SimpleNamespace(
+            block=3, text="Observation to Orbit (O2O) is also used here."
+        )
+        self.assertIsNotNone(check())
+        refs[3] = SimpleNamespace(
+            block=3, text="Other to Other (O2O) refers to another survey."
+        )
+        self.assertIsNone(check())
+
     def test_pdf_sources_and_custom_glossary(self):
         send = Mock(
             return_value={
@@ -141,7 +206,8 @@ class ModelStudy(unittest.TestCase):
             profile=Profile(glossary="旋臂=我的秘密用词"),
             study_model=send,
         )
-        batch, timeout = send.call_args.args
+        batch, timeout = send.call_args_list[0].args
+        self.assertEqual(set(send.call_args.args[0]), {"paper_guide", "retry_guide"})
         self.assertLessEqual(timeout, 98)
         self.assertNotIn("我的秘密用词", str(batch))
         self.assertNotIn("旋臂", [t["word"] for t in batch["terms"]])
@@ -187,10 +253,11 @@ class ModelStudy(unittest.TestCase):
     def test_disabled_tools_and_local_glossary(self):
         send = Mock(return_value={})
         for name in ("summaries", "flashcards"):
+            send.reset_mock()
             checked_generate(
                 example(), options=StudyOptions(**{name: True}), study_model=send
             )
-            batch = send.call_args.args[0]
+            batch = send.call_args_list[0].args[0]
             self.assertNotIn("terms", batch)
             self.assertEqual("paper_guide" in batch, name == "summaries")
             self.assertEqual("summary_requirements" in batch, name == "summaries")
@@ -245,7 +312,7 @@ class ModelStudy(unittest.TestCase):
             self.assertFalse(report["study"]["summaries"])
             self.assertEqual(edition.blocks, baseline.blocks)
             self.assertTrue(report["models"]["dsh"]["partial"])
-            send.assert_called_once()
+            self.assertEqual(send.call_count, 1 if send.side_effect else 2)
 
     def test_reject_lost_qualifiers_and_keep_other_chapters(self):
         send = Mock(
@@ -344,18 +411,22 @@ class ModelStudy(unittest.TestCase):
         _, _, report = checked_generate(
             example(),
             options=StudyOptions(summaries=True),
-            study_model=lambda b, t: {
-                "chapters": [
-                    {
-                        "id": 0,
-                        "guide": {
-                            "topic": b["chapters"][0]["sentences"][0]["text"],
-                            "claim": b["chapters"][0]["sentences"][1]["text"],
-                            "sources": [0, 1],
-                        },
-                    }
-                ]
-            },
+            study_model=lambda b, t: (
+                {}
+                if "retry_guide" in b
+                else {
+                    "chapters": [
+                        {
+                            "id": 0,
+                            "guide": {
+                                "topic": b["chapters"][0]["sentences"][0]["text"],
+                                "claim": b["chapters"][0]["sentences"][1]["text"],
+                                "sources": [0, 1],
+                            },
+                        }
+                    ]
+                }
+            ),
         )
         self.assertEqual(report["study"]["summaries"], 0)
 
@@ -469,6 +540,37 @@ class ModelStudy(unittest.TestCase):
             else:
                 self.assertEqual(rendered.blocks, original.blocks)
 
+    def test_crowded_guide_precedes_overflow_terms_within_four_calls(self):
+        def busy(context, chapters, terms):
+            for chapter in chapters:
+                yield {"paper": {"title": "x" * 16500}, "chapters": [chapter]}
+            for i in range(6):
+                yield {"terms": [{"id": i, "context": "text"}]}
+
+        for first in ({}, {"paper_guide": {"text": LEAD, "sources": [10000, 10001]}}):
+            calls = []
+
+            def send(batch, timeout, calls=calls, first=first):
+                calls.append(batch)
+                return (
+                    first
+                    if len(calls) == 1
+                    else {"paper_guide": {"text": LEAD, "sources": [10000, 10001]}}
+                )
+
+            with patch("paperflow.model_study.batches", busy):
+                _, _, report = checked_generate(
+                    example(), options=ALL, study_model=send
+                )
+            self.assertEqual(len(calls), 4)
+            self.assertEqual(set(calls[0]), {"paper_guide"})
+            self.assertEqual([c["chapters"][0]["id"] for c in calls[1:3]], [0, 1])
+            self.assertEqual(report["models"]["dsh"]["paper_guide"], "ready")
+            if first:
+                self.assertEqual(len(calls[3]["terms"]), 2)
+            else:
+                self.assertTrue(calls[3]["retry_guide"])
+
     def test_packing_preserves_terms_and_chapters(self):
         terms = [{"id": i, "context": "x" * 150} for i in range(60)]
         chapters = [
@@ -500,6 +602,7 @@ class ModelStudy(unittest.TestCase):
                             }
                         ]
                     },
+                    {"paper_guide": {"text": LEAD, "sources": [10000, 10001]}},
                 ]
             )
             with patch("paperflow.chapter_context.MAX_CHAPTERS", 1):
@@ -508,6 +611,10 @@ class ModelStudy(unittest.TestCase):
                 )
             stats = report["models"]["dsh"]
             self.assertEqual(stats["failures"], [reason])
+            self.assertEqual(
+                stats["paper_guide"], "ready" if reason == "format" else "missing"
+            )
+            self.assertEqual(send.call_count, 3 if reason == "format" else 2)
             self.assertEqual(stats["summaries"], 1)
             self.assertNotIn("secret", str(stats))
 

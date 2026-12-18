@@ -1,5 +1,9 @@
 const $ = selector => document.querySelector(selector);
 const icons = {
+  learn:'M2 9l10-5 10 5-10 5L2 9Zm4 2v6q6 5 12 0v-6m4-2v7',
+  wave:'M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-9v4',
+  chip:'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
+  settings:'M3 7h4m5 0h9M3 17h9m5 0h4M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M17 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
   folder:'M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6Z',
   refresh:'M21 11a9 9 0 0 0-15-6L3 8m0-6v6h6m-6 5a9 9 0 0 0 15 6l3-3m0 6v-6h-6',
   link: 'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l2-2',
@@ -51,8 +55,17 @@ function updateModelHint() {
   $('#card-hint').textContent = useModel.checked ? '正面中文提问，背面用中文解释知识点并附出处' : '需开启下方模型，生成中文问答';
 }
 window.addEventListener('pagehide', clearModel);
+// Only the PDF controls may authorize a study request or invalidate a layout.
+function selectedStudyTools() {
+  return $('#study').querySelectorAll('input[form="options"][name]:checked').length;
+}
+function updateStudyBadge() {
+  const count = selectedStudyTools() + Number(!!$('#study-audio')?.checked);
+  $('#enabled').hidden = !count;
+  $('#enabled').textContent = count;
+}
 function modelRequested() {
-  return useModel?.checked && !!$('#study input[name]:checked');
+  return useModel?.checked && selectedStudyTools() > 0;
 }
 const preview = $('#preview');
 const download = $('#download');
@@ -116,7 +129,7 @@ function selectEdition(name, start = null) {
     const parts = [];
     if (ai.terms) parts.push(ai.terms+' 条模型释义');
     if (hasOverview) parts.push('已生成全文导读');
-    if (ai.paper_guide === 'missing') parts.push('全文导读未生成');
+    if (ai.paper_guide === 'missing') parts.push('全文导读未通过生成或出处检查，可重新生成');
     if (ai.paper_guide === 'insufficient') parts.push('全文导读缺少可用的摘要或正文依据');
     guides.textContent = !ai.summaries && hasOverview ? '查看全文导读' : '查看导读 · '+ai.summaries+'/'+ai.chapters+' 章';
     cards.textContent = '复习闪卡 · '+ai.cards+' 张';
@@ -156,6 +169,7 @@ async function checked(response) {
     const info = await response.json().catch(() => ({}));
     const error = new Error(info.error || '服务暂时不可用，请稍后重试。');
     error.status = response.status;
+    if (Array.isArray(info.timeline)) error.timeline = info.timeline;
     throw error;
   }
   return response;
@@ -166,6 +180,11 @@ function release(id) {
 }
 
 function fail(error) {
+  if (paperPermit?.source) {
+    showProduction([...timeline,productionEvent('source','未能读取论文','error')],!paperPermit.revision);
+    paperPermit = null;
+    paperPodcast.checked = false;
+  }
   imageRequest?.abort();
   showError(error instanceof TypeError ? '无法连接工作台，请检查网络后重试。' : error.message);
   loading.hidden = true;
@@ -269,8 +288,9 @@ function acceptConversion(data, positions) {
   readReport(data).catch(error => readerError(data,error));
   download.disabled = false;
   selectEdition(data.editions[edition] ? edition : 'reading');
-  trackOutput(data);
+  data.tracking = trackOutput(data);
   syncDuet();
+  startQueuedDuet();
   notifyReady();
 }
 
@@ -306,6 +326,7 @@ async function generate(newFile = false, restored = null, reflow = false) {
     return;
   }
   loading.hidden = false;
+  waitingForPaper();
   $('#loading span').textContent = modelRequested() && !reflow ? '正在用 DSH 模型生成学习材料…' : '正在生成预览…';
   $('#action').textContent = '正在排版…';
   download.disabled = true;
@@ -469,11 +490,12 @@ function choose(selected, restored = null) {
   linkForm.hidden = !!selected;
   clearModel();
   if ((file || isTranscript(selected)) && useModel) useModel.checked = false;
+  if (file && !restored) window.applyWorkspaceDefaults?.();
   if (file) profile.glossary = "";
   profile.keep = [];
   profile.omit = [];
   file = selected;
-  resetDuet(selected,restored?.project?.payload?.duet);
+  resetDuet(selected,restored?.project?.payload?.duet,!!restored);
   const media = isTranscript(file);
   for (const name of ['ocr','originals','vocabulary','flashcards','concise','summaries']) {
     const control = options.elements[name];
@@ -488,11 +510,9 @@ function choose(selected, restored = null) {
   if (!restored) tidy.checked = !!canTidy;
   $('#media-hint').hidden = $('#media-study').hidden = !media;
   $('.settings').hidden = mediaSpace && !file;
-  const count = $('#study').querySelectorAll('input[name]:checked').length;
-  $('#enabled').hidden = !count;
-  $('#enabled').textContent = count;
+  updateStudyBadge();
   updateModelHint();
-  $('#selected').hidden = !file;
+  $('#selected').hidden = $('#remove').hidden = !file;
   $('#comparison').hidden = $('#intro-label').hidden = !!file;
   $('.canvas').hidden = $('.tools').hidden = download.hidden = !file;
   if (!file) {
@@ -526,12 +546,37 @@ window.ondrop = event => {
   if (event.dataTransfer.files.length === 1) choose(event.dataTransfer.files[0]);
   else showError('每次请拖入一份 PDF。');
 };
-$('#remove').onclick = () => choose(null);
-options.onchange = event => {
-  const count = $('#study').querySelectorAll('input[name]:checked').length;
-  $('#enabled').hidden = !count;
-  $('#enabled').textContent = count;
+function newTask() {
+  if (preview.classList.contains('expanded')) expand(false);
+  for (const name of ['summaries','flashcards','concise']) {
+    if (options.elements[name]) options.elements[name].checked = false;
+  }
+  $('[aria-controls="layout"]')?.click();
+  choose(null);
+  window.scrollTo(0,0);
+}
+$('#remove').onclick = async () => {
+  const source = file, output = result;
+  // Let the project library finish copying the PDFs before releasing the session.
+  await output?.tracking;
+  if (!source || file !== source || output !== result) return;
+  const unsaved = output && !output.project?.saved && !recent.has(output.project?.info.id);
+  if (!duetRequest && !generating && !unsaved) return newTask();
+  $('#new-detail').textContent = [
+    generating ? '当前排版尚未完成，新建后将放弃这次结果。' : '',
+    duetRequest ? '正在生成播客，新建后将取消生成并清除本次播客进度。' : '',
+    unsaved ? '当前结果未能暂存，建议先下载或保存项目。' : '',
+  ].filter(Boolean).join('');
+  $('#new-confirm').onclick = () => {
+    $('#new-task').close();
+    if (file === source) newTask();
+  };
+  $('#new-task').showModal();
+};
+$('.settings').onchange = event => {
   const choice = event.target;
+  if (choice.form !== options) return;
+  updateStudyBadge();
   if (choice.closest('#study') || (choice.name === 'tidy' && modelRequested())) {
     updateModelHint();
     if (modelKey && (!modelRequested() || (generating && !choice.checked))) clearModel();

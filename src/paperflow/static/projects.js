@@ -153,9 +153,6 @@ async function openProject(record) {
     else if (Object.hasOwn(settings,field.name)) field.value=settings[field.name];
   }
   if (useModel) useModel.checked=false;
-  const count=$('#study').querySelectorAll('input[name]:checked').length;
-  $('#enabled').textContent=count;
-  $('#enabled').hidden=!count;
   $('#trace').textContent=options.elements.originals.checked ? '点击阅读版页脚可跳转至原页' : '仅在页脚标注原文页码';
   Object.assign(profile,prefs,{glossary:''});
   edition='reading';
@@ -176,7 +173,7 @@ function projectRow(info,saved) {
   const row = el('article');
   const stamp = new Date(info.created).toLocaleString('zh-CN',{hour12:false});
   const summary = [saved?'已保存':'临时',stamp,info.archive?'已收录的 PDF':info.editions.reading+' 页'];
-  if (info.duet) summary.push('中文双人播客');
+  if (info.duet) summary.push(info.scriptOnly ? '中文对谈稿' : '中文双人播客');
   if (info.overview) summary.push('全文导读');
   if (info.guides) summary.push(info.guides+' 章导读');
   if (info.editions.flashcards) summary.push(info.editions.flashcards/2+' 张闪卡');
@@ -200,7 +197,7 @@ function projectRow(info,saved) {
   for (const key of Object.keys(info.editions)) {
     buttons.append(action('下载'+names[key],run(record=>savePdf(record.payload.outputs[key],info.name,key))));
   }
-  if (info.duet) buttons.append(action('下载 MP3',run(record=>downloadDuet(record.payload.duet))));
+  if (info.duet) buttons.append(action(info.scriptOnly ? '导出对谈稿' : '下载 MP3',run(record=>downloadDuet(record.payload.duet))));
   if (!saved) buttons.append(action('保存项目',run(saveRecord)));
   const remove=action('删除',()=>{
     const confirm=action('确认删除',async()=>{

@@ -17,7 +17,7 @@ function context(events) {
         assert.equal(options.tools, undefined)
         assert.equal(options.sessionId, undefined)
         assert.equal(options.messages.length, 1)
-        return events(JSON.parse(options.messages[0].content[0].text))
+        return events(JSON.parse(options.messages[0].content[0].text), options.system)
       } }
     } },
   }
@@ -35,6 +35,23 @@ test('reject incomplete, tool, reasoning-only and malformed model output', async
   ]) {
     await assert.rejects(complete(context(() => chunks), selection, '{}', new AbortController().signal))
   }
+})
+
+test('overview repair separates abstract and body evidence from unrelated tasks', async () => {
+  const batch = {paper_guide:[{title:'Abstract',passages:[{id:10000}]},{title:'Results',passages:[{id:10003}]}],retry_guide:true}
+  const host = context((input,prompt) => {
+    assert.deepEqual(input,batch)
+    assert.match(prompt,/abstract_sources/)
+    assert.match(prompt,/body_sources/)
+    assert.doesNotMatch(prompt,/cards|CITATIONS/)
+    const reply = {paper_guide:{text:'概述',abstract_sources:[10000],body_sources:[10003]},chapters:[{}]}
+    return [
+      { type:'block-end',block:{type:'text',text:JSON.stringify(reply)} },
+      { type:'finish',reason:{kind:'stop'} },
+    ]
+  })
+  assert.deepEqual(await complete(host,selection,JSON.stringify(batch),new AbortController().signal),
+    {paper_guide:{text:'概述',sources:[10000,10003]}})
 })
 
 test('desktop bridge uses opted-in tools, caches reflow, never needs the DSH key', async t => {
@@ -202,4 +219,40 @@ test('duet plan and review carry independent direction metadata', async () => {
   assert.deepEqual(await run('plan'), {question:'新旧生活',ids:['童年','维权'],direction})
   assert.deepEqual(await run('review'), {title:undefined,turns:[],cues})
   assert.deepEqual(await run('compose'), {title:undefined,turns:[]})
+})
+
+test('a podcast checkpoint binds the route without using the provider and shares the retry budget', async t => {
+  const { request } = await import('node:http')
+  const { mkdtemp, rm } = await import('node:fs/promises')
+  const { studyBridge } = await import('../integrations/dsh/model.js')
+  const dir = await mkdtemp('/tmp/knowflip-model-')
+  const socketPath = dir+'/model.sock'
+  let calls=0
+  const host = context(() => {
+    calls++
+    return [{type:'block-end',block:{type:'text',text:'{"points":[]}'}},{type:'finish',reason:{kind:'stop'}}]
+  })
+  const bridge = studyBridge(socketPath,()=>host)
+  t.after(async()=>{bridge.dispose();await rm(dir,{recursive:true,force:true})})
+  const key = 'c'.repeat(32)
+  bridge.allow(key)
+  const ask = batch=>new Promise((resolve,reject)=>{
+    const req=request({socketPath,method:'POST',path:'/'},res=>{
+      let data=''
+      res.on('data',v=>{data+=v})
+      res.on('end',()=>resolve(JSON.parse(data)))
+    })
+    req.on('error',reject)
+    req.end(JSON.stringify({key,batch}))
+  })
+  const route = await ask({duet:'checkpoint-route'})
+  assert.match(route.route,/^[0-9a-f]{64}$/)
+  assert.equal(calls,0)
+  const batch=i=>({duet:'extract',instruction:'test',material:{i}})
+  for(let i=0;i<120;i++) assert.deepEqual(await ask(batch(i)),{points:[]})
+  assert.deepEqual(await ask(batch(119)),{points:[]})
+  assert.equal((await ask(batch(120))).failure,'budget')
+  assert.equal(calls,120)
+  host.agentDefaultModel.currentSelection = () => ({...selection,model:'changed'})
+  assert.equal((await ask({duet:'checkpoint-route'})).failure,'changed')
 })

@@ -14,13 +14,24 @@ from paperflow.math_flow import equation_space
 from paperflow.mobile import Layout, MobilePDF, write
 from paperflow.quality import VerificationError, validate_pdf
 from paperflow.sample import example
-from paperflow.zoom import bands
+from paperflow.zoom import bands, header_mark
 from tools.real_benchmark import run_case
 from tools.release_check import blockers
 from tools.verify_details import check_tables
 
 
 class DetailPages(unittest.TestCase):
+    def test_header_rule_and_logo_keep_body_without_extra_sheet(self):
+        with pdf.open() as doc:
+            page = doc.new_page(width=600, height=800)
+            rect = pdf.Rect(48, 20, 552, 68)
+            page.draw_rect(pdf.Rect(50, 22, 120, 57))
+            self.assertFalse(header_mark(page, rect))
+            page.draw_line((50, 65), (550, 65))
+            self.assertTrue(header_mark(page, rect))
+            page.draw_rect(pdf.Rect(320, 22, 378, 47))
+            self.assertFalse(header_mark(page, rect))
+
     def test_return_survives_no_originals_and_bad_link_is_rejected(self):
         data = example()
         layout = Layout(originals=False)

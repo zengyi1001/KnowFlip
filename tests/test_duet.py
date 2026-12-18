@@ -8,6 +8,7 @@ from paperflow import ConversionError, dialogue, duet
 from paperflow.changelog import parse_episode
 from paperflow.share import parse
 from paperflow.web import app
+from services.soulx import voice as engine
 
 SAMPLE = {
     "title": "Learning to listen",
@@ -369,12 +370,12 @@ class DuetTest(unittest.TestCase):
                 {"speaker": "男", "text": "听到了。"},
             ],
         }
-        mp3 = duet.mix(script, SimpleNamespace(generate=generate), lambda _: None)
+        mp3 = engine.mix(script, SimpleNamespace(generate=generate), lambda _: None)
         self.assertGreater(len(mp3), 18000)
         self.assertNotEqual(*calls[:2])
         self.assertGreater(script["turns"][1]["start"], 2)
         self.assertGreater(script["duration"], 6)
         with self.assertRaises(ConversionError):
-            duet.shape(np.zeros(8000))
+            engine.shape(np.zeros(8000))
         with self.assertRaises(ConversionError):
-            duet.shape(np.array([float("nan")]))
+            engine.shape(np.array([float("nan")]))

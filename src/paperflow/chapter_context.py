@@ -85,8 +85,8 @@ def inputs(original, plan, options, supported):
     return context, chapters, refs
 
 
-def attach_paper_guide(calls, plan, refs, supported):
-    """Share one existing call. Give each section space before adding detail."""
+def attach_paper_guide(calls, plan, refs, supported, *, independent=False):
+    """Make a bounded evidence packet, even when all chapters require splitting."""
     abstract = []
     for block in plan.abstract_blocks:
         if block.kind == "paragraph":
@@ -112,11 +112,13 @@ def attach_paper_guide(calls, plan, refs, supported):
     if not abstract or len(groups) < 2:
         return {}
     available = [b for b in calls if isinstance(b, dict) and b.get("chapters")]
+    if independent:
+        available = [{}]
     if not available:
         return {}
     batch = min(available, key=size)
     sections = [{"title": title, "passages": []} for title, _ in groups]
-    room = MAX_BYTES - size({**batch, "paper_guide": sections}) - 100
+    room = min(14000, MAX_BYTES - size(batch)) - size({"paper_guide": sections}) - 100
     selected = {}
     # Each round draws from the opening, closing, then interior of a section.
     # IDs are distinct from the per-chapter sentence numbers.
@@ -137,13 +139,18 @@ def attach_paper_guide(calls, plan, refs, supported):
             passages.insert((n + 1) // 2, row)
         if room < 40:
             break
-    if any(not section["passages"] for section in sections):
+    if not sections[0]["passages"]:
+        return {}
+    sections = [s for s in sections if s["passages"]]
+    if len(sections) < 2:
         return {}
     # Prefer the earliest call that can carry the same coverage.
     batch = next(
         b for b in available if size({**b, "paper_guide": sections}) <= MAX_BYTES
     )
     batch["paper_guide"] = sections
+    if independent:
+        calls.insert(0, batch)
     return selected
 
 

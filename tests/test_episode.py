@@ -1,3 +1,5 @@
+from services.soulx import voice as engine
+
 """Offline whole-programme coverage, narration length and replay contracts."""
 
 import unittest
@@ -198,21 +200,23 @@ class TestEpisode(unittest.TestCase):
     def test_runtime_guard_and_chapter_timing(self):
         for seconds in (299.99, 900.01):
             with self.assertRaises(ConversionError):
-                duet.verify_duration(seconds, True)
+                engine.verify_duration(seconds, True)
         for seconds in (300, 540, 900):
-            duet.verify_duration(seconds, True)
-        duet.verify_duration(58, False)
+            engine.verify_duration(seconds, True)
+        engine.verify_duration(58, False)
         self.assertLess(
-            duet.pause_after("怎么回事？", "一切都从他们的问题开始。", False),
-            duet.pause_after("怎么回事？", "一切都从他们的问题开始。", True),
+            engine.pause_after("怎么回事？", "一切都从他们的问题开始。", False),
+            engine.pause_after("怎么回事？", "一切都从他们的问题开始。", True),
         )
-        self.assertIn("二零二五年", duet.spoken("2025年"))
-        self.assertEqual(duet.spoken("从 0 到 1"), "从 零 到 一")
+        self.assertIn("二零二五年", engine.spoken("2025年"))
+        self.assertEqual(engine.spoken("从 0 到 1"), "从 零 到 一")
         self.assertEqual(
-            duet.spoken("256 色和 12.5%"), "二百五十六 色和 百分之十二点五"
+            engine.spoken("256 色和 12.5%"), "二百五十六 色和 百分之十二点五"
         )
-        self.assertEqual(duet.spoken("2010 年共 1,003 次"), "二零一零 年共 一千零三 次")
-        self.assertEqual(duet.spoken("这个Logo"), "这个标志")
+        self.assertEqual(
+            engine.spoken("2010 年共 1,003 次"), "二零一零 年共 一千零三 次"
+        )
+        self.assertEqual(engine.spoken("这个Logo"), "这个标志")
         with self.assertRaises(ValueError):
             episode.check_length(["只有十个字。"] * 40)
         with self.assertRaises(ValueError):
@@ -276,11 +280,15 @@ class TestEpisode(unittest.TestCase):
 
     def test_male_host_uses_standard_mandarin_for_locatives(self):
         line = "那儿的儿童从哪儿来？在这儿数一数。"
-        self.assertEqual(duet.spoken(line, "男"), "那里的儿童从哪里来？在这里数一数。")
-        self.assertEqual(duet.spoken(line, "女"), line)
-        self.assertEqual(duet.spoken(line), line)
-        self.assertEqual(duet.spoken("这儿歌是给女儿的。", "男"), "这儿歌是给女儿的。")
-        self.assertIn("标准普通话", duet.delivery(line, "", "男"))
+        self.assertEqual(
+            engine.spoken(line, "男"), "那里的儿童从哪里来？在这里数一数。"
+        )
+        self.assertEqual(engine.spoken(line, "女"), line)
+        self.assertEqual(engine.spoken(line), line)
+        self.assertEqual(
+            engine.spoken("这儿歌是给女儿的。", "男"), "这儿歌是给女儿的。"
+        )
+        self.assertIn("标准普通话", engine.delivery(line, "", "男"))
 
     def test_radio_hosts_keep_their_direction_across_turns(self):
         for line, previous in [
@@ -289,8 +297,8 @@ class TestEpisode(unittest.TestCase):
             ("问了。", "他问了吗？"),
             ("等等，还有一件事。", "这样啊。"),
         ]:
-            male = duet.delivery(line, previous, "男")
-            female = duet.delivery(line, previous, "女")
+            male = engine.delivery(line, previous, "男")
+            female = engine.delivery(line, previous, "女")
             self.assertNotEqual(male, female)
             for cue in (male, female):
                 self.assertIn("电台", cue)
@@ -300,22 +308,22 @@ class TestEpisode(unittest.TestCase):
                 self.assertNotIn("低沉", cue)
         for role in ("女", "男"):
             self.assertEqual(
-                duet.delivery(duet.CREDIT, "", role),
-                duet.delivery(duet.CREDIT, "还有吗？", role),
+                engine.delivery(engine.CREDIT, "", role),
+                engine.delivery(engine.CREDIT, "还有吗？", role),
             )
 
     def test_conversation_direction_and_timing(self):
         question = "后来他问了吗？"
         self.assertNotEqual(
-            duet.delivery("问了。", question, "男"),
-            duet.delivery("问了。", "他在犹豫。", "男"),
+            engine.delivery("问了。", question, "男"),
+            engine.delivery("问了。", "他在犹豫。", "男"),
         )
         self.assertLess(
-            duet.pause_after(question, "等会儿，他问的谁？", False),
-            duet.pause_after(question, "后来他给维护者发了一封邮件。", False),
+            engine.pause_after(question, "等会儿，他问的谁？", False),
+            engine.pause_after(question, "后来他给维护者发了一封邮件。", False),
         )
         self.assertNotIn(
-            "照着这个提示做", duet.delivery("试一下。", "照着这个提示做", "女")
+            "照着这个提示做", engine.delivery("试一下。", "照着这个提示做", "女")
         )
         self.assertFalse(episode.questionable("我倒觉得还有一种可能。", ""))
         self.assertTrue(episode.questionable("我换了新手机。", ""))
@@ -327,10 +335,10 @@ class TestEpisode(unittest.TestCase):
 
         import numpy as np
 
-        voice = duet.ConversationalVoice.__new__(duet.ConversationalVoice)
+        voice = engine.ConversationalVoice.__new__(engine.ConversationalVoice)
         voice.model = Mock()
         voice.model.generate_custom_voice.return_value = [
-            SimpleNamespace(sample_rate=duet.RATE, audio=np.ones(256))
+            SimpleNamespace(sample_rate=engine.RATE, audio=np.ones(256))
         ]
         for role, speaker in [("女", "serena"), ("男", "aiden")]:
             wave = voice.synthesize(role, "问了。", "他问了吗？")
@@ -340,7 +348,7 @@ class TestEpisode(unittest.TestCase):
             self.assertEqual(params["language"], "chinese")
             self.assertEqual(params["text"], "问了。")
             self.assertEqual(
-                params["instruct"], duet.delivery("问了。", "他问了吗？", role)
+                params["instruct"], engine.delivery("问了。", "他问了吗？", role)
             )
         voice.model.generate_custom_voice.return_value = []
         with self.assertRaises(ConversionError):
@@ -376,8 +384,8 @@ class TestEpisode(unittest.TestCase):
                 "这句依据来自英文原文。", "Here is the English source.", "", "en"
             )
         )
-        with patch("paperflow.duet.english_words", return_value={"word"}):
-            self.assertEqual(duet.spoken("word Qxyz"), "word Q X Y Z")
+        with patch("services.soulx.voice.english_words", return_value={"word"}):
+            self.assertEqual(engine.spoken("word Qxyz"), "word Q X Y Z")
 
     def test_recover_short_episode_from_unused_source(self):
         rows = [[0, "为什么愿意参加这次志愿活动？因为离家很近。每天只要步行就能到。"]]
@@ -430,17 +438,21 @@ class TestEpisode(unittest.TestCase):
             ],
         }
         # Keep only the synthesized wave fake. Encode and decode the full MP3.
-        with patch("paperflow.duet.render_turn", return_value=np.zeros(duet.RATE * 19)):
-            audio = duet.mix(script, None, lambda _: None)
+        with patch(
+            "services.soulx.voice.render_turn", return_value=np.zeros(engine.RATE * 19)
+        ):
+            audio = engine.mix(script, None, lambda _: None)
         self.assertGreater(len(audio), 8 * 1024**2)
         self.assertLess(len(audio), 12 * 1024**2)
         self.assertGreater(script["turns"][20]["start"], 380)
         self.assertTrue(780 < script["duration"] < 800)
         with (
-            patch("paperflow.duet.render_turn", return_value=np.zeros(duet.RATE)),
+            patch(
+                "services.soulx.voice.render_turn", return_value=np.zeros(engine.RATE)
+            ),
             self.assertRaisesRegex(ConversionError, "5 到 15 分钟"),
         ):
-            duet.mix(script, None, lambda _: None)
+            engine.mix(script, None, lambda _: None)
 
     def test_fails_closed_on_empty_material(self):
         with self.assertRaises(ConversionError):

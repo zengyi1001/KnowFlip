@@ -9,7 +9,8 @@ from pathlib import Path
 
 from flask import Flask, Response, render_template, request
 
-from . import ConversionError, arxiv, duet, import_jobs, share
+from . import ConversionError, arxiv, audio_settings, duet, import_jobs, share
+from .audio_contract import SPEEDS
 from .mobile import Layout
 from .parser import MAX_BYTES
 from .profile import Profile
@@ -103,25 +104,44 @@ def too_large(error):
     return {"error": "文件超过 25 MB，请压缩或拆分后重试。"}, 413
 
 
-def duet_mode():
-    if app.config.get("PAPERFLOW_DESKTOP") and import_jobs.runtime:
-        return (
-            "dsh"
-            if import_jobs.runtime.voice and app.config.get("DSH_SOCKET")
-            else None
-        )
+def desktop_audio():
+    return bool(app.config.get("PAPERFLOW_DESKTOP") and app.config.get("DSH_SOCKET"))
+
+
+def duet_mode(settings):
+    if desktop_audio() and settings.get("revision"):
+        return "dsh"
     return duet.available(bool(app.config.get("DSH_SOCKET")))
+
+
+@app.post("/api/audio/settings")
+def update_audio():
+    request.max_content_length = 16384
+    if (
+        not desktop_audio()
+        or request.headers.get("X-Document") != "voice-settings-v1"
+        or not request.is_json
+    ):
+        raise ConversionError("请通过桌面工作台配置音频模型。")
+    return audio_settings.save(request.get_json(silent=True))
 
 
 @app.get("/")
 def index():
+    settings = None
+    if desktop_audio():
+        try:
+            settings = audio_settings.public()
+        except ConversionError as error:
+            settings = {"error": str(error)}
     return render_template(
         "index.html",
         concise=app.config["ENABLE_CONCISE"],
         media_space=request.args.get("workspace") == "media",
         preview_audio=bool(app.config.get("DEMO_AUDIO")),
         preview_minutes=TTL // 60,
-        duet_mode=duet_mode(),
+        duet_mode=duet_mode(settings or {}),
+        audio_config=settings,
     )
 
 
@@ -169,18 +189,25 @@ def make_duet():
         data = normalize(payload)
         duet.source_language(data)
         job = {"transcript": data}
-    for name, allowed in (("style", paper_audio.STYLES), ("speed", duet.SPEEDS)):
+    for name, allowed in (("style", paper_audio.STYLES), ("speed", SPEEDS)):
         if name in payload:
             if not isinstance(payload[name], str) or payload[name] not in allowed:
                 raise ConversionError("播客风格或语速无效。")
             job[name] = payload[name]
     path = app.config.get("DSH_SOCKET")
-    mode = duet_mode()
+    settings = audio_settings.public() if desktop_audio() else {}
+    if settings.get("revision") != payload.get("audio_revision"):
+        raise ConversionError(audio_settings.STALE)
+    if settings.get("revision"):
+        job["audio_revision"] = settings["revision"]
+    mode = duet_mode(settings)
     if not mode:
         raise ConversionError("此工作台尚未配置对话或双人语音组件。")
+    if mode == "script":
+        job["script_only"] = True
     if "draft" in payload:
         job["draft"] = duet.revised(data, payload["draft"])
-    elif mode == "dsh":
+    elif mode in ("dsh", "script"):
         key = request.headers.get("X-PaperFlow-AI", "")
         if not re.fullmatch("[a-f0-9]{32}", key):
             raise ConversionError("请先确认使用 DSH 模型编稿。")
@@ -208,7 +235,9 @@ def import_share():
 @app.route("/api/import/job", methods=["GET", "DELETE"])
 def media_progress():
     return import_jobs.poll(
-        request.headers.get("X-Document"), request.method == "DELETE"
+        request.headers.get("X-Document"),
+        request.method == "DELETE",
+        pause=request.args.get("pause") == "1",
     )
 
 

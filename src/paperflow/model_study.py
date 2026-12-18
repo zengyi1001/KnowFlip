@@ -54,6 +54,7 @@ def dsh_client(path, key, *, cache_only=False):
                             "timeout",
                             "changed",
                             "expired",
+                            "budget",
                         )
                         else "provider"
                     )
@@ -209,6 +210,39 @@ def guide_for(value, refs):
     return guide, cited
 
 
+def overview_evidence(text, cited, refs):
+    """Resolve a missing acronym citation without granting its embedded digits.
+
+    Require one exact parenthesized definition in the verified input. Do not
+    infer either the abstract or the body citation from a definition alone.
+    """
+    pattern = r"(?<![A-Za-z0-9_])[A-Za-z]+\d+[A-Za-z]+(?![A-Za-z0-9_])"
+    source = " ".join(s.text for s in cited)
+    known = set(re.findall(pattern, source))
+    for name in dict.fromkeys(re.findall(pattern, text)):
+        if name in known:
+            continue
+        definition = rf"(?:\(\s*{name}\s*\)|（\s*{name}\s*）)"
+        matches = [s for s in refs.values() if re.search(definition, s.text)]
+        if not matches:
+            return None
+        if len(matches) > 1:
+            # An abstract and the body can both introduce the same expansion.
+            # Never choose between different meanings of a short name.
+            pattern_prefix = r"\b([A-Za-z]+(?:[- ]+[A-Za-z]+){2})\s*"
+            expansions = [
+                re.search(pattern_prefix + definition, s.text) for s in matches
+            ]
+            if not all(expansions) or len({m[1].lower() for m in expansions}) != 1:
+                return None
+        if matches[0] not in cited:
+            if len(cited) >= 8:
+                return None
+            cited.append(matches[0])
+    # Validate ordinary quantities against the original citations only.
+    return re.sub(pattern, "ID", text), re.sub(pattern, "ID", source)
+
+
 def paper_guide_for(value, refs, abstract_blocks):
     cited = references(value, refs, 8)
     if not cited:
@@ -217,19 +251,24 @@ def paper_guide_for(value, refs, abstract_blocks):
     body = [s for s in cited if s.block not in abstract_blocks]
     if not abstract or not body:
         return None
-    source = " ".join(s.text for s in cited)
     text = value.get("text")
-    # Word counts in instructions are editorial targets. Preserve complete
-    # explanations with Latin terms and data instead of clipping the caveats.
+    if not isinstance(text, str):
+        return None
+    text = re.sub(r"\s+", " ", text).strip()
+    if not 120 <= len(text) <= 400 or not printable(text):
+        return None
+    evidence = overview_evidence(text, cited, refs)
+    if not evidence:
+        return None
+    prose, source = evidence
     if (
-        not chinese_prose(text, 400, source)
-        or len(text) < 120
-        or not supported_summary(text, source, 400)
+        not chinese_prose(prose, 400, source)
+        or not supported_summary(prose, source, 400)
         or copied(text, refs)
         or re.search(r"___|^全文导读|^摘要[：:]", text)
     ):
         return None
-    return text, abstract + body
+    return text, sorted(cited, key=lambda s: s.block not in abstract_blocks)
 
 
 def card_for(title, refs, choice):
@@ -345,12 +384,86 @@ def enrich(original, edition, plan, options, send, supported):
             failed("format")
         return None
 
-    calls = list(batches(context, chapters, terms))
+    calls, vocabulary = [], []
+    for batch in batches(context, chapters, terms):
+        if isinstance(batch, dict) and set(batch) == {"terms"}:
+            vocabulary.append(batch)
+        else:
+            calls.append(batch)
     paper_refs = {}
+
+    def record_overview(reply):
+        overview = paper_guide_for(
+            reply.get("paper_guide"), paper_refs, plan.abstract_blocks
+        )
+        if overview:
+            text, cited = overview
+            start = plan.abstract_blocks[0]
+            plan.paper_guide = {
+                "title": "全文导读",
+                "block": start.id + ".paper",
+                "page": start.anchor.page,
+                "ai_summary": text,
+                "summary_ids": [s.uid for s in cited],
+            }
+            plan.summaries.extend(cited)
+            stats["paper_guide"] = "ready"
+
+    retry_overview = None
     if options.summaries and plan.abstract_blocks:
-        paper_refs = attach_paper_guide(calls[:MAX_BATCHES], plan, refs, supported)
+        # Keep simple papers single-call. Isolate a crowded overview from the
+        # chapter/card/term reply when it fits within the four-call budget.
+        cost = sum(len(c) + 1 if isinstance(c, list) else 1 for c in calls)
+        crowded = any(isinstance(c, list) or size(c) > 16000 for c in calls)
+        if not crowded or cost >= MAX_BATCHES:
+            paper_refs = attach_paper_guide(calls[:MAX_BATCHES], plan, refs, supported)
+        if not paper_refs:
+            paper_refs = attach_paper_guide(
+                calls, plan, refs, supported, independent=True
+            )
         stats["paper_guide"] = "missing" if paper_refs else "insufficient"
-    for batch in calls:
+    # Chapter work takes priority over overflow vocabulary. When the overview
+    # takes its own slot, combine pairs of term-only batches within the same
+    # byte ceiling to retain vocabulary coverage.
+    if calls and isinstance(calls[0], dict) and set(calls[0]) == {"paper_guide"}:
+        packed = []
+        for index, batch in enumerate(vocabulary):
+            if index % 2:
+                pair = {"terms": packed[-1]["terms"] + batch["terms"]}
+                if size(pair) <= MAX_BYTES:
+                    packed[-1] = pair
+                    continue
+            packed.append(batch)
+        vocabulary = packed
+
+    def repair_overview():
+        # Retry just the overview once, without replaying other learning tasks.
+        if (
+            retry_overview
+            and stats["batches"] < MAX_BATCHES
+            and deadline - time.monotonic() >= 5
+            and not any(
+                k in stats["failures"]
+                for k in (
+                    "changed",
+                    "expired",
+                    "provider",
+                    "budget",
+                    "unavailable",
+                    "timeout",
+                )
+            )
+        ):
+            stats["paper_guide_retry"] = True
+            reply = request({"paper_guide": retry_overview, "retry_guide": True})
+            if reply:
+                record_overview(reply)
+
+    # The separator leaves the remaining calls for term definitions.
+    for batch in [*calls, None, *vocabulary]:
+        if batch is None:
+            repair_overview()
+            continue
         if stats["batches"] >= MAX_BATCHES:
             failed("budget")
             break
@@ -363,6 +476,10 @@ def enrich(original, edition, plan, options, send, supported):
                 continue
         reply = request(batch)
         if reply is None:
+            if "paper_guide" in batch and any(
+                code in stats["failures"] for code in ("format", "length", "empty")
+            ):
+                retry_overview = batch["paper_guide"]
             if any(
                 k in stats["failures"] for k in ("length", "format", "empty", "timeout")
             ) and not any(
@@ -372,21 +489,9 @@ def enrich(original, edition, plan, options, send, supported):
                 continue
             break
         if "paper_guide" in batch:
-            overview = paper_guide_for(
-                reply.get("paper_guide"), paper_refs, plan.abstract_blocks
-            )
-            if overview:
-                text, cited = overview
-                start = plan.abstract_blocks[0]
-                plan.paper_guide = {
-                    "title": "全文导读",
-                    "block": start.id + ".paper",
-                    "page": start.anchor.page,
-                    "ai_summary": text,
-                    "summary_ids": [s.uid for s in cited],
-                }
-                plan.summaries.extend(cited)
-                stats["paper_guide"] = "ready"
+            record_overview(reply)
+            if not plan.paper_guide:
+                retry_overview = batch["paper_guide"]
         batch_terms = batch.get("terms", [])
         batch_chapters = batch.get("chapters", [])
         allowed = {t["id"]: t for t in batch_terms}

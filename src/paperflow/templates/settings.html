@@ -1,0 +1,111 @@
+<dialog id="settings-dialog" aria-labelledby="settings-title" data-config='{{ audio_config|tojson }}'>
+  <div class="settings-shell">
+    <div class="settings-rail">
+      <h2 id="settings-title"><img alt="" src="./static/readpetal.svg" width="28" height="28">设置</h2>
+      <div id="settings-categories" role="group" aria-label="设置类别"></div>
+      <button id="settings-index-save" hidden>保存设置</button>
+      <div class="settings-brand" translate="no">KnowFlip</div>
+    </div>
+    <div class="settings-content">
+      <div class="settings-heading">
+        <button id="settings-back" aria-label="返回设置分类"><span data-icon="prev"></span></button>
+        <h2 id="settings-section" tabindex="-1"></h2>
+      </div>
+      <div id="settings-scroll">
+        <div id="default-options">
+          <section id="reading-defaults" data-group="使用偏好" data-label="阅读排版" data-icon-name="book">
+            <p>更改将用于新导入的内容，不影响当前项目。</p>
+            <div class="type-sample" aria-label="阅读样式预览">
+              <div><strong>阅读与记忆</strong><p id="type-example">我们常常记得一句话出现在书页的哪个位置。这样的空间线索，也能帮助我们回忆起当时读到的内容。</p></div>
+            </div>
+            <fieldset>
+              <legend>正文字号</legend>
+              <div class="segmented">
+                {% for value,label,style in [('11','小','small'),('13','标准',''),('15','大','large')] %}
+                <label><input type="radio" name="default-size" value="{{ value }}"><span><b class="{{ style }}">A</b>{{ label }}</span></label>
+                {% endfor %}
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>行间距</legend>
+              <div class="segmented">
+                {% for value,label,style in [('1.4','紧凑','dense'),('1.65','适中',''),('1.9','宽松','wide')] %}
+                <label><input type="radio" name="default-spacing" value="{{ value }}"><span><i class="lines {{ style }}"></i>{{ label }}</span></label>
+                {% endfor %}
+              </div>
+            </fieldset>
+            <label class="preference-row switch"><span>附上原文对照<small>在论文阅读版末尾保留原始页面。</small></span><input name="default-originals" type="checkbox" role="switch"></label>
+            <label class="preference-row"><span>扫描页识别<small>仅用于扫描版论文。</small></span>
+              <select name="default-ocr"><option value="">关闭</option><option value="eng">英文</option><option value="chi_sim">简体中文</option><option value="eng+chi_sim">中英混排</option></select>
+            </label>
+          </section>
+          <section id="study-defaults" data-group="使用偏好" data-label="学习工具" data-icon-name="learn" hidden>
+            <p>为新内容选择生词标注方式。学习工具可在每个项目中单独调整。</p>
+            <label class="preference-row switch"><span>默认标注生词<small>使用本机词典，在正文段落下方附上释义。</small></span><input name="default-vocabulary" type="checkbox" role="switch"></label>
+            <label class="preference-row"><span>词典范围</span>
+              <select name="default-words"><option value="auto">计算机精选</option><option value="extended">含通用词典</option></select>
+            </label>
+            <h3>项目专属设置</h3>
+            <p>自定义术语只用于当前材料。导读和知识闪卡需要在工作台开启 DSH 模型，设置不会自动授权模型调用。</p>
+          </section>
+          <section id="podcast-defaults" data-group="使用偏好" data-label="播客制作" data-icon-name="wave" hidden>
+            <p>论文解读和音视频改编共用这套默认偏好。</p>
+            <fieldset><legend>对谈风格</legend>
+              <div class="segmented two">
+                <label><input type="radio" name="default-style" value="professional"><span>专业自然</span></label>
+                <label><input type="radio" name="default-style" value="relaxed"><span>轻松交流</span></label>
+              </div>
+              <small>影响主播的措辞和互动方式。</small>
+            </fieldset>
+            <fieldset><legend>说话速度</legend>
+              <div class="segmented">
+                <label><input type="radio" name="default-speed" value="slow"><span>稍慢</span></label>
+                <label><input type="radio" name="default-speed" value="normal"><span>标准</span></label>
+                <label><input type="radio" name="default-speed" value="fast"><span>稍快</span></label>
+              </div>
+              <small>同时调整两位主播的语速，实际效果取决于音频服务。</small>
+            </fieldset>
+            <button class="preference-row" id="model-shortcut">音频模型<span id="settings-model"></span><span data-icon="next"></span></button>
+          </section>
+        </div>
+        <section id="audio-model" data-group="模型服务" data-label="音频模型" data-icon-name="chip" hidden>
+          <p>为论文和音视频配置配音服务。编稿仍使用 DSH 默认模型。</p>
+          <form id="audio-form" autocomplete="off">
+            <label>接口类型<select name="protocol">
+              <option value="speech">OpenAI 兼容 · 逐句配音</option>
+              <option value="dialogue">KnowFlip 双人对谈 · 整期配音</option>
+            </select></label>
+            <label>服务地址 · Base URL<input name="base_url" type="url" placeholder="https://api.example.com/v1" required maxlength="512" spellcheck="false" autocapitalize="off"></label>
+            <small id="audio-endpoint"></small>
+            <label>模型 · Model ID<input name="model" required maxlength="160" placeholder="填写服务商提供的模型 ID" spellcheck="false" autocapitalize="off"></label>
+            <div id="audio-pair">
+              <label>女声音色 ID<input name="female" required maxlength="160" placeholder="例如 nova" spellcheck="false" autocapitalize="off"></label>
+              <label>男声音色 ID<input name="male" required maxlength="160" placeholder="例如 onyx" spellcheck="false" autocapitalize="off"></label>
+            </div>
+            <label>访问密钥 · Token<input name="token" type="password" maxlength="4096" autocomplete="new-password" spellcheck="false"></label>
+            <label id="audio-forget"><input type="checkbox" name="remove_token">移除已保存的 Token</label>
+            <small>Token 保存在本机用户目录。保存不会调用服务，确认配音后才会发送台词，可能产生费用。</small>
+            <button type="button" id="audio-clear">清除音频配置</button>
+          </form>
+        </section>
+        <section id="privacy-settings" data-group="通用" data-label="数据与隐私" data-icon-name="shield" hidden>
+          <p>查看内容保存在何处，以及何时会发送到外部服务。</p>
+          <h3>本机存储</h3>
+          <p>工作台在本机保存默认偏好和你主动保存的项目。音频密钥单独保存在当前用户目录，不会写进项目。</p>
+          <h3>模型调用</h3>
+          <p>论文排版在本机完成。启用学习模型或确认编稿后，正文可能发送给 DSH 默认模型。确认配音后，台词会发送到所配置的音频服务。</p>
+          <button class="preference-row" id="settings-privacy" aria-haspopup="dialog">查看完整隐私说明<span data-icon="next"></span></button>
+        </section>
+      </div>
+      <div class="settings-foot">
+        <div id="settings-error" role="alert"></div>
+        <div class="settings-actions">
+          <button id="reset-section">恢复本页默认值</button>
+          <button id="settings-cancel">取消</button>
+          <button id="settings-save">保存设置</button>
+        </div>
+      </div>
+    </div>
+    <button id="settings-close" aria-label="关闭设置"><span data-icon="close"></span></button>
+  </div>
+</dialog>

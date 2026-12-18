@@ -10,7 +10,7 @@ from paperflow.media_runtime import load
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for field in ("environment", "soulx", "sensevoice", "whisper"):
+    for field in ("environment", "sensevoice", "whisper"):
         parser.add_argument("--" + field, type=Path, required=True)
     parser.add_argument(
         "--check", action="store_true", help="Validate without registering"
@@ -29,10 +29,10 @@ def main():
         conf.touch(mode=0o600)
         conf.write_text(data)
         runtime = load(conf.parent)
-        if not runtime or not runtime.voice:
-            raise SystemExit("语音环境未通过检查，未写入桌面配置。")
+        if not runtime:
+            raise SystemExit("转写环境未通过检查，未写入桌面配置。")
     if check:
-        print("本机语音环境检查通过。")
+        print("本机转写环境检查通过。")
         return
     root = Path.home() / ".local/share/knowflip"
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -50,7 +50,7 @@ def main():
             output.write(data)
     except FileExistsError:
         raise SystemExit("已有配置，未覆盖。") from None
-    print("已登记语音环境，下次启动插件时生效。")
+    print("已登记转写环境，下次启动插件时生效。")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 {
   "name": "dsh-readpetal",
-  "version": "0.4.0-dev.1",
+  "version": "0.4.0-rc.7",
   "private": true,
   "license": "AGPL-3.0-only",
   "repository": "github:zengyi1001/KnowFlip",
@@ -42,6 +42,7 @@
     "src/paperflow/*.py",
     "src/paperflow/static/*",
     "src/paperflow/templates/index.html",
+    "src/paperflow/templates/settings.html",
     "src/paperflow/data/*"
   ]
 }

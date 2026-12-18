@@ -11,7 +11,6 @@ from pathlib import Path
 class Runtime:
     python: str
     env: dict
-    voice: bool
 
 
 def load(root=None):
@@ -26,7 +25,9 @@ def load(root=None):
         if not config.is_file() or config.stat().st_size > 8192:
             return None
         settings = json.loads(config.read_text())
-        keys = {"environment", "soulx", "sensevoice", "whisper"}
+        if isinstance(settings, dict):
+            settings.pop("soulx", None)  # legacy combined manifest
+        keys = {"environment", "sensevoice", "whisper"}
         if (
             not isinstance(settings, dict)
             or set(settings) != keys
@@ -51,24 +52,9 @@ def load(root=None):
             "PYTHONDONTWRITEBYTECODE": "1",
             "HF_HUB_OFFLINE": "1",
             "HF_HUB_DISABLE_TELEMETRY": "1",
-            "READPETAL_SOULX_HOME": settings["soulx"],
             "READPETAL_SENSEVOICE_MODEL": settings["sensevoice"],
             "READPETAL_WHISPER_MODEL": settings["whisper"],
         }
-        check = subprocess.run(
-            [
-                python,
-                "-c",
-                "from paperflow.duet import available; print(available(True))",
-            ],
-            env=env,
-            cwd="/",
-            timeout=8,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            check=True,
-        )
-        return Runtime(str(python), env, check.stdout.strip() == b"dsh")
+        return Runtime(str(python), env)
     except (OSError, subprocess.SubprocessError, ValueError, RecursionError):
         return None

@@ -20,7 +20,7 @@ KnowFlip 沿用 `dsh-readpetal`、`/readpetal/` 与本机项目库。请先保�
 3. 在「已安装插件」找到 `dsh-readpetal`，点击「立即启用」。如果宿主提示重启，先保存工作并等进行中的任务结束。重启期间，其他已连接的插件可能短暂离线。
 4. 从侧边栏进入 KnowFlip。第一次打开请保持联网，看到双栏和单栏对照图后，拖入一份小 PDF 验证预览与下载。
 
-**通过安装包安装**　从 [GitHub Releases](https://github.com/zengyi1001/KnowFlip/releases/tag/v0.3.0) 下载 `dsh-readpetal-0.3.0.tgz`，可使用同一发布页的 `SHA256SUMS` 校验。 在第 2 步填入可信来源的 `.tgz` 文件完整路径。使用 GitHub 下载的源码 ZIP 时，先解压，再填入含根目录 `package.json` 的文件夹完整路径。通过文件夹安装后请保留该目录。
+**通过安装包安装**　在 [GitHub Releases](https://github.com/zengyi1001/KnowFlip/releases) 选择所需版本的 `.tgz`，用同一发布页的 `SHA256SUMS` 校验。已有候选安装包时，直接在第 2 步填入它的完整路径即可。0.3.0 仅含论文功能。使用 GitHub 下载的源码 ZIP 时，先解压，再填入含根目录 `package.json` 的文件夹完整路径。通过文件夹安装后请保留该目录。
 
 ## 首次启动
 
@@ -32,6 +32,10 @@ DSH 自带的 Python 3.12 会为插件准备独立引擎，下载固定版本的
 | 排版组件没有就绪 | 确认能访问 GitHub Releases、PyPI 和 files.pythonhosted.org，检查剩余磁盘空间后点「重新加载」。 |
 | 启用时报 ENOENT，指向旧安装目录 | 保存后等任务结束，按 ⌘Q 完全退出 DSH 再打开。若仍报错，重新安装正确来源。 |
 | 找不到兼容环境 | 核对宿主版本和芯片架构，保留脱敏后的错误提示。不要改动宿主内置 Python。 |
+
+## 可选的转写和配音
+
+在「设置 → 音频模型」中选择服务，填写 Base URL、Model ID、Token 和所需的音色 ID。保存后，两个工作区都能为已生成的稿件配音。配置与转写环境相互独立。旧版用户可将原有 SoulX [作为独立服务运行](../services/soulx/README.md)，转写仍可复用原有配置。详见[中文双人播客指南](media.md)。
 
 ## 从 PaperFlow 迁移
 

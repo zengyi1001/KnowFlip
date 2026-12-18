@@ -95,6 +95,31 @@ def bands(pix, area):
         )
 
 
+def header_mark(source, rect):
+    """A vector logo at one end of a page-wide header rule, above the text."""
+    if rect.y1 > source.rect.height * 0.1 or rect.width < 0.6 * source.rect.width:
+        return False
+    if any(rect.intersects(image["bbox"]) for image in source.get_image_info()):
+        return False
+    rule = False
+    marks = pdf.Rect()
+    for drawing in source.get_drawings():
+        bounds = drawing["rect"]
+        if bounds not in rect:
+            continue
+        if bounds.width >= rect.width * 0.9 and bounds.height <= 1:
+            rule = True
+        else:
+            marks |= bounds
+    return (
+        rule
+        and not marks.is_empty
+        and (
+            marks.x1 <= rect.x0 + rect.width / 3 or marks.x0 >= rect.x1 - rect.width / 3
+        )
+    )
+
+
 def sheets(writer, paper, label):
     """Plan sheets per body page so each return link has one exact destination."""
     blocks = {b.id: b for b in paper.blocks}
@@ -133,6 +158,14 @@ def sheets(writer, paper, label):
                 or stats["below_10"] * 5 >= stats["chars"]
             )
             if area.width < 190 or not (scale < 0.8 or small):
+                continue
+            if (
+                kind == "figure"
+                and not sizes
+                and bid not in writer.tables
+                and header_mark(source, rect)
+            ):
+                # Keep the original in the body. A separate sheet is redundant.
                 continue
             if kind == "figure" and bid in writer.tables:
                 if plan.table_detail and plan.crops[-1][0] == bid:

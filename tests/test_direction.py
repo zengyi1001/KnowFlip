@@ -2,7 +2,8 @@ import copy
 import unittest
 from unittest.mock import patch
 
-from paperflow import ConversionError, direction, episode_editor, soulx
+from paperflow import ConversionError, direction, episode_editor
+from services.soulx import soulx
 
 
 def scene(tone="轻松", source="一次有趣的误会。"):
@@ -155,9 +156,9 @@ class DirectionTests(unittest.TestCase):
             return [t["text"] for t in group]
 
         with (
-            patch("paperflow.duet.shape", side_effect=lambda x: x),
+            patch("services.soulx.voice.shape", side_effect=lambda x: x),
             patch(
-                "paperflow.duet.readback",
+                "services.soulx.voice.readback",
                 side_effect=[(score, "") for score in [1, 0.55, 0.96, 1, 1, 1]],
             ),
         ):

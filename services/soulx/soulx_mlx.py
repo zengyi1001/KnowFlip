@@ -3,16 +3,31 @@
 import json
 from pathlib import Path
 
-import mlx.core as mx
-import numpy as np
-from mlx_lm.models.cache import make_prompt_cache
-from mlx_lm.models.qwen3 import Model, ModelArgs
-from soulxpodcast.config import Config
-from transformers import AutoTokenizer
+
+def sample_token(rng, ids, weights, raw, previous, offset, eos, param, allow_eos):
+    """Use the upstream HF RAS probe only to choose a distribution."""
+    if param.use_ras:
+        probe = int(rng.choice(ids, p=weights))
+        token = eos if probe == len(raw) - 1 else probe + offset
+        repeats = previous[-param.win_size :].count(token) + 1
+        if repeats >= param.win_size * param.tau_r:
+            import numpy as np
+
+            # Keep EOS masked even when falling back to unfiltered logits.
+            logits = raw if allow_eos else raw[:-1]
+            prob = np.exp(logits.astype(np.float64) - logits.max())
+            return int(rng.choice(len(logits), p=prob / prob.sum()))
+    return int(rng.choice(ids, p=weights))
 
 
 class Metal:
     def __init__(self, model, **kwargs):
+        import mlx.core as mx
+        import numpy as np
+        from mlx_lm.models.qwen3 import Model, ModelArgs
+        from soulxpodcast.config import Config
+        from transformers import AutoTokenizer
+
         self.config = Config(
             model=model,
             **{
@@ -46,6 +61,10 @@ class Metal:
         self.rng = np.random.default_rng(7)
 
     def generate(self, prompt, sampling_param, past_key_values=None):
+        import mlx.core as mx
+        import numpy as np
+        from mlx_lm.models.cache import make_prompt_cache
+
         if (
             self.cached is None
             or self.cached is not past_key_values
@@ -81,16 +100,17 @@ class Metal:
             wt /= wt.sum()
             wt[np.cumsum(wt) - wt > param.top_p] = 0.0
             wt /= wt.sum()
-            candidate = int(self.rng.choice(ids, p=wt))
-            if (
-                param.use_ras
-                and prev[-param.win_size :].count(candidate + self.offset) + 1
-                >= param.win_size * param.tau_r
-            ):
-                prob = np.exp(raw - raw.max()).astype(np.float64)
-                if len(gen) < param.min_tokens:
-                    prob[-1] = 0
-                candidate = int(self.rng.choice(len(raw), p=prob / prob.sum()))
+            candidate = sample_token(
+                self.rng,
+                ids,
+                wt,
+                raw,
+                prev,
+                self.offset,
+                self.eos,
+                param,
+                len(gen) >= param.min_tokens,
+            )
             if candidate == len(z) - 1:
                 break
             gen.append(candidate)

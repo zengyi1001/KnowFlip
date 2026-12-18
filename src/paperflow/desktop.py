@@ -13,10 +13,15 @@ from .web import app
 
 def main():
     os.umask(0o077)
-    from . import import_jobs, media_runtime
+    from . import import_jobs, media_runtime, recovery
 
     app.config["PAPERFLOW_DESKTOP"] = True
     import_jobs.runtime = media_runtime.load()
+    import_jobs.resume_root = Path.home() / "Library/Caches/KnowFlip/duet-v1"
+    try:
+        recovery.cleanup(import_jobs.resume_root)
+    except OSError:
+        pass  # The PDF reader can operate without the media cache.
     with tempfile.TemporaryDirectory(prefix="pf-", dir="/tmp") as home:
         socket = Path(home) / "web.sock"
         app.config["DSH_SOCKET"] = str(socket) + ".ai"

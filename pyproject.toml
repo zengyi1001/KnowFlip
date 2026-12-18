@@ -12,7 +12,6 @@ requires-python = ">=3.11"
 dependencies = ["PyMuPDF>=1.26.5,<1.28", "Flask>=3.1,<4", "defusedxml>=0.7.1,<1"]
 
 [project.optional-dependencies]
-expressive-voice = ["mlx-audio==0.6.11; sys_platform == 'darwin' and platform_machine == 'arm64'"]
 local-dialogue = ["mlx-lm>=0.32.2,<0.33; sys_platform == 'darwin' and platform_machine == 'arm64'"]
 media = ["pypinyin>=0.55,<1", "sherpa-onnx>=2.0.4,<3", "yt-dlp>=2025.12.08", "faster-whisper>=1.2.1,<2"]
 

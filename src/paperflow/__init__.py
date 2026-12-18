@@ -2,7 +2,7 @@ import json
 from dataclasses import asdict, dataclass
 from typing import Protocol
 
-__version__ = "0.4.0-dev.1"
+__version__ = "0.4.0-rc.7"
 
 
 @dataclass(frozen=True)

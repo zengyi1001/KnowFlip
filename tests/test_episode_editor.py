@@ -3,7 +3,8 @@ import unittest
 from importlib.util import find_spec
 from unittest.mock import patch
 
-from paperflow import ConversionError, duet, episode_editor, soulx
+from paperflow import ConversionError, duet, episode_editor
+from services.soulx import soulx
 from tools.dsh_podcast import selection
 
 
@@ -79,6 +80,115 @@ class TestEditorialReview(unittest.TestCase):
         ]:
             with self.assertRaises(ConversionError):
                 apply([invalid])
+
+    def test_batch_repair_before_later_review_preserves_verified_edits(self):
+        turns = self.check(self.pairs) + [
+            {"text": f"讨论的是{chr(0x4E00 + i) * 7}文件。", "sources": [1]}
+            for i in range(28)
+        ]
+        prompts = []
+
+        def send(batch, timeout):
+            m = batch["material"]
+            prompts.append(m)
+            if len(prompts) == 1:
+                return {
+                    "turns": [
+                        {"id": 1, "text": "她说，初稿漏掉了图片标号。", "sources": [0]},
+                        {"id": 2, "text": "作者逐一核查了所有数据。", "sources": [1]},
+                    ]
+                }
+            if len(prompts) == 2:
+                self.assertEqual([x["id"] for x in m["需要修改"]], [1])
+                self.assertIn("她说", m["台词"][1]["text"])
+                return {
+                    "turns": [
+                        {
+                            "id": 1,
+                            "text": "按她的说法，初稿漏了图片标号。",
+                            "sources": [0],
+                        },
+                        {"id": 2, "text": "作者根本没核对。", "sources": [1]},
+                    ]
+                }
+            return {"turns": []}
+
+        reviewed = episode_editor.audit(turns, self.rows, send, "zh", lambda _: None)
+        self.assertEqual([m["台词"][0]["id"] for m in prompts], [0, 0, 32])
+        self.assertEqual(reviewed[1]["text"], "按她的说法，初稿漏了图片标号。")
+        self.assertEqual(reviewed[2]["text"], "作者逐一核查了所有数据。")
+        self.assertEqual(turns, self.check(self.pairs) + turns[6:])
+
+    def test_unresolved_review_is_bounded_and_error_identifies_batch(self):
+        prompts = []
+
+        def send(batch, timeout):
+            prompts.append(batch)
+            return {
+                "turns": [{"id": 1, "text": "他说，审稿人提了建议。", "sources": [0]}]
+            }
+
+        with self.assertRaisesRegex(ConversionError, "第 1–6 句"):
+            episode_editor.audit(
+                self.check(self.pairs), self.rows, send, "zh", lambda _: None
+            )
+        self.assertEqual(len(prompts), 3)
+
+    def test_bad_reference_does_not_commit_other_edits_on_retry(self):
+        turns = self.check(self.pairs)
+        prompts = []
+
+        def send(batch, timeout):
+            prompts.append(batch)
+            if len(prompts) == 1:
+                return {
+                    "turns": [
+                        {"id": 1, "text": "初稿漏掉了图片标号。", "sources": [0]},
+                        {"id": 2, "text": "作者逐一核对数据。", "sources": [77]},
+                    ]
+                }
+            return {"turns": []}
+
+        self.assertEqual(
+            episode_editor.audit(turns, self.rows, send, "zh", lambda _: None), turns
+        )
+        self.assertEqual(len(prompts), 2)
+        self.assertIn("revision", prompts[1]["material"])
+
+    def test_assembly_rejection_does_not_evict_last_review(self):
+        job = {"transcript": {}, "dsh": {"path": "a", "key": "b"}}
+        with (
+            patch.object(duet, "normalize", return_value={}),
+            patch.object(duet, "source_language", return_value="zh"),
+            patch.object(duet, "dsh_client"),
+            patch.object(duet.recovery, "Journal") as journal,
+            patch.object(
+                duet,
+                "write_script",
+                side_effect=episode_editor.AssemblyError("总长度不足"),
+            ),
+            self.assertRaisesRegex(ConversionError, "总长度不足"),
+        ):
+            duet.prepare(job, lambda _: None, folder="local")
+        journal.return_value.reject_last.assert_not_called()
+
+    def test_broadcast_retry_budgets_each_exchange(self):
+        parts = {1: self.check(self.pairs)}
+        prompts = []
+
+        def send(batch, timeout):
+            prompts.append(batch["material"].get("revision"))
+            if len(prompts) == 1:
+                return {"turns": []}
+            return {"turns": [dict(p, id=i) for i, p in enumerate(self.pairs, 1)]}
+
+        goal = sum(episode_editor.units(t["text"]) for t in parts[1])
+        result = episode_editor.broadcast(
+            parts, [(1, [0, 1])], self.rows, [], send, "zh", goal, lambda _: None
+        )
+        self.assertEqual(result, parts)
+        self.assertIsNone(prompts[0])
+        self.assertIn(f"每组两句合计约{round(goal / 3)}个汉字", prompts[1])
 
     def test_preserve_speaker_and_question(self):
         for bad in [
@@ -209,10 +319,17 @@ class TestEditorialReview(unittest.TestCase):
         import numpy as np
 
         signal = np.sin(np.arange(72000) * 2 * np.pi * 225 / 24000).astype("float32")
-        self.assertIs(soulx.pace(signal, "男"), signal)
+        line = "我们再来看看这个问题的另一面。"
+        self.assertIs(soulx.pace(signal, "男", line), signal)
         tiny = signal[:12000]
-        self.assertIs(soulx.pace(tiny, "女"), tiny)
-        out = soulx.pace(signal, "女")
-        self.assertTrue(0.87 < len(out) / len(signal) < 0.94)
+        self.assertIs(soulx.pace(tiny, "女", line), tiny)
+        self.assertIs(soulx.pace(signal, "女", "是啊。"), signal)
+        fast = signal[:48000]
+        self.assertIs(soulx.pace(fast, "女", line), fast)
+        out = soulx.pace(signal, "女", line)
+        # Measure voiced duration, excluding the tempo filter's tail padding.
+        active = np.flatnonzero(abs(out) > 0.005)
+        seconds = (active[-1] - active[0] + 1) / 24000
+        self.assertAlmostEqual(14 / seconds, 4.97, delta=0.12)
         peak = np.argmax(abs(np.fft.rfft(out[6000:30000])))
         self.assertAlmostEqual(peak, 225, delta=2)
