@@ -165,7 +165,7 @@ class AudioProvider(unittest.TestCase):
         }
         # Point only the child at an isolated home with a loopback speech fixture.
         child_config = self.path.parent / ".local/share/knowflip/audio-v1.json"
-        child_config.parent.mkdir(parents=True)
+        child_config.parent.mkdir(mode=0o700, parents=True)
         self.path.rename(child_config)
         original = job.cancelled.wait
         with (

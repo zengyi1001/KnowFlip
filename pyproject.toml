@@ -19,7 +19,7 @@ media = ["pypinyin>=0.55,<1", "sherpa-onnx>=2.0.4,<3", "yt-dlp>=2025.12.08", "fa
 version = {attr = "paperflow.__version__"}
 
 [tool.setuptools.package-data]
-paperflow = ["static/*", "templates/index.html", "data/*"]
+paperflow = ["static/*", "templates/*.html", "data/*"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
